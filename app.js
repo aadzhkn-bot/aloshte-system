@@ -1,56 +1,25 @@
 const FIREBASE_DB_URL = "";
 
-(function createDynamicManifest() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512; canvas.height = 512;
-    const ctx = canvas.getContext('2d');
+try {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
     ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 20; ctx.strokeRect(20, 20, 472, 472);
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 85px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('CODE 12', 256, 280);
-    const iconUrl = canvas.toDataURL('image/png');
-
-    const manifest = {
-        name: "منظومة الاستعلام الموحد - CODE 12",
-        short_name: "CODE 12",
-        start_url: location.origin + "/",
-        display: "standalone",
-        background_color: "#0f172a",
-        theme_color: "#1e3a8a",
-        icons: [{ src: iconUrl, sizes: "512x512", type: "image/png" }]
-    };
-    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    const m = { name: "CODE 12", short_name: "CODE 12", start_url: "/", display: "standalone", background_color: "#0f172a", theme_color: "#1e3a8a", icons: [{ src: c.toDataURL('image/png'), sizes: "512x512", type: "image/png" }] };
     const link = document.querySelector('link[rel="manifest"]');
-    if (link) link.href = URL.createObjectURL(blob);
-})();
+    if (link) link.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' }));
+} catch (err) {}
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
 let deferredPrompt;
-const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-
-window.addEventListener('DOMContentLoaded', () => {
-    const box = document.getElementById('directInstallBox');
-    if (box && isStandalone) box.style.display = 'none';
-});
-
-window.addEventListener('beforeinstallprompt', e => {
-    e.preventDefault();
-    deferredPrompt = e;
-});
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
 
 async function triggerAppInstall() {
-    if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') {
-            const box = document.getElementById('directInstallBox');
-            if (box) box.style.display = 'none';
-        }
-        deferredPrompt = null;
-    } else {
-        alert("لتثبيت التطبيق:\n• في أندرويد (Chrome): اضغط النقاط الثلاث (⋮) بالأعلى ثم (تثبيت التطبيق / Install app).\n• في آيفون (Safari): اضغط المشاركة (⬆️) ثم (إضافة إلى الصفحة الرئيسية).");
-    }
+    if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
+    else alert("اضغط النقاط الثلاث (⋮) بالأعلى ثم اختر (تثبيت التطبيق)");
 }
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
