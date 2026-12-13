@@ -4,28 +4,6 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
-let deferredPrompt;
-window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    const btn = document.getElementById('mainInstallBtn');
-    if (btn) btn.style.display = 'block';
-});
-
-async function triggerAppInstall() {
-    if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') {
-            const box = document.getElementById('directInstallBox');
-            if (box) box.style.display = 'none';
-        }
-        deferredPrompt = null;
-    } else {
-        alert("لتثبيت التطبيق:\nاضغط النقاط الثلاث (⋮) في أعلى المتصفح ثم اختر (تثبيت التطبيق / Install app)");
-    }
-}
-
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
     announcement: "📢 أهلاً بكم في منظومة الاستعلام الموحد للمحافظات الـ 18",
@@ -60,6 +38,7 @@ function showSection(s) {
     document.getElementById('searchSection').style.display = s === 'search' ? 'block' : 'none';
     document.getElementById('detailsView').style.display = 'none';
 }
+
 const govs = ["ALL", "بغداد", "البصرة", "نينوى", "أربيل", "النجف", "كربلاء", "السليمانية", "دهوك", "كركوك", "الأنبار", "ديالى", "بابل", "واسط", "صلاح الدين", "ذي قار", "القادسية", "ميسان", "المثنى"];
 
 function renderGovChips() {
@@ -101,9 +80,10 @@ async function executeSearch() {
         countEl.innerText = "النتائج: " + res.length;
 
         res.forEach(p => {
+            const name = p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`;
             const card = document.createElement('div');
             card.className = 'result-card';
-            card.innerHTML = `<strong>${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}</strong><div style="font-size:12px;color:gray;">${p.gov || ''} | البطاقة: ${p.ration_no || ''}</div>`;
+            card.innerHTML = `<strong>${name}</strong><div style="font-size:12px;color:gray;">${p.gov || ''} | البطاقة: ${p.ration_no || ''}</div>`;
             
             const btn = document.createElement('button');
             btn.className = 'btn-details';
@@ -118,11 +98,12 @@ async function executeSearch() {
         showToast("❌ تأكد من الإنترنت أو إعدادات الـ Worker");
     }
 }
+
 async function openDetails(p) {
     document.getElementById('searchSection').style.display = 'none';
     document.getElementById('detailsView').style.display = 'block';
     
-    const full = `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`;
+    const full = p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`;
     document.getElementById('detFullName').innerText = full;
     document.getElementById('detSubInfo').innerText = `${p.gov || ''} | البطاقة: ${p.ration_no || ''}`;
     
@@ -134,9 +115,8 @@ async function openDetails(p) {
         ["الموقع", p.location || '-'],
         ["العنوان", `م ${p.mahalla || '-'} / ز ${p.zuqaq || '-'} / د ${p.dar || '-'}`],
         ["المواليد", p.birth_year || '-'],
-        ["اسم الأم", `${p.mother_name || ''} ${p.mother_father || ''}`],
-        ["العمل", p.job || '-'],
-        ["الحالة", p.status || '-']
+        ["اسم الأم", p.mother_full || '-'],
+        ["العمل / الحالة", `${p.job || '-'} | ${p.status || '-'}`]
     ];
 
     const fGrid = document.getElementById('allFieldsGrid');
@@ -160,10 +140,10 @@ async function openDetails(p) {
 
         famHeader.innerText = `أفراد العائلة (${fam.length})`;
         fam.forEach(m => {
-            const mName = `${m.first_name || ''} ${m.father_name || ''} ${m.grand_name || ''}`;
+            const mName = m.full_name || `${m.first_name || ''} ${m.father_name || ''} ${m.grand_name || ''}`;
             const d = document.createElement('div');
             d.className = 'family-card';
-            d.innerHTML = `<strong>${mName}</strong> <button class="copy-btn" onclick="copyText('${mName}')">📋</button><br><small>تولد: ${m.birth_year || '-'} | ${m.job || '-'}</small>`;
+            d.innerHTML = `<strong>${mName}</strong> <button class="copy-btn" onclick="copyText('${mName}')">📋</button><br><small>تولد: ${m.birth_year || '-'} | تسلسل: ${m.seq_no || '-'}</small>`;
             famGrid.appendChild(d);
         });
     } catch (err) {
