@@ -1,13 +1,22 @@
 const FIREBASE_DB_URL = "";
 
 try {
+    const isAdminPage = location.pathname.includes('admin');
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, 512, 512);
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 85px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('CODE 12', 256, 280);
-    const m = { name: "CODE 12", short_name: "CODE 12", start_url: "/", display: "standalone", background_color: "#0f172a", theme_color: "#1e3a8a", icons: [{ src: c.toDataURL('image/png'), sizes: "512x512", type: "image/png" }] };
+    ctx.fillStyle = isAdminPage ? '#0f172a' : '#1e3a8a'; ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 75px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(isAdminPage ? 'ADMIN 12' : 'CODE 12', 256, 280);
+    const m = {
+        name: isAdminPage ? "لوحة إدارة CODE 12" : "منظومة الاستعلام - CODE 12",
+        short_name: isAdminPage ? "إدارة CODE 12" : "CODE 12",
+        start_url: location.pathname,
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: isAdminPage ? "#0f172a" : "#1e3a8a",
+        icons: [{ src: c.toDataURL('image/png'), sizes: "512x512", type: "image/png" }]
+    };
     const link = document.querySelector('link[rel="manifest"]');
     if (link) link.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' }));
 } catch (err) {}
