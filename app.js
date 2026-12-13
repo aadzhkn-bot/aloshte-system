@@ -1,47 +1,35 @@
 const FIREBASE_DB_URL = "";
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
 
 let deferredPrompt;
-window.addEventListener('beforeinstallprompt', e => {
+window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
+    const btn = document.getElementById('mainInstallBtn');
+    if (btn) btn.style.display = 'block';
 });
 
 async function triggerAppInstall() {
     if (deferredPrompt) {
         deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+            const box = document.getElementById('directInstallBox');
+            if (box) box.style.display = 'none';
+        }
         deferredPrompt = null;
     } else {
-        alert("لتثبيت التطبيق:\nاضغط النقاط الثلاث (⋮) بالأعلى ثم اختر (تثبيت التطبيق)");
+        alert("لتثبيت التطبيق:\nاضغط النقاط الثلاث (⋮) في أعلى المتصفح ثم اختر (تثبيت التطبيق / Install app)");
     }
 }
-
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
     announcement: "📢 أهلاً بكم في منظومة الاستعلام الموحد للمحافظات الـ 18",
-    codes: [{ code: "IQ-2026", note: "كود تجريبي", type: "lifetime", active: true, activatedAt: null }]
+    codes: [{ code: "IQ-2026", note: "كود عام", type: "lifetime", active: true, activatedAt: null }]
 };
-let isAdminLoggedIn = false;
-async function syncRemoteConfig() {
-    if (!FIREBASE_DB_URL) { applyGlobalConfig(); return; }
-    try {
-        const res = await fetch(FIREBASE_DB_URL + '/config.json');
-        const data = await res.json();
-        if (data) { appConfig = data; localStorage.setItem('app_global_config', JSON.stringify(appConfig)); }
-    } catch (e) {}
-    applyGlobalConfig();
-}
-
-async function pushConfigToCloud() {
-    localStorage.setItem('app_global_config', JSON.stringify(appConfig));
-    applyGlobalConfig();
-    if (!FIREBASE_DB_URL) return;
-    try {
-        await fetch(FIREBASE_DB_URL + '/config.json', { method: 'PUT', body: JSON.stringify(appConfig) });
-    } catch (e) {}
-}
 
 function applyGlobalConfig() {
     const bar = document.getElementById('globalAnnouncementBar');
@@ -49,23 +37,12 @@ function applyGlobalConfig() {
         bar.style.display = appConfig.announcement ? 'block' : 'none';
         bar.innerText = appConfig.announcement || '';
     }
-    const susp = document.getElementById('appSuspendedScreen');
-    if (susp) susp.style.display = (!appConfig.isAppRunning && !isAdminLoggedIn) ? 'flex' : 'none';
 }
 
-function isCodeValidTime(c) {
-    if (!c.active) return false;
-    if (c.type === 'lifetime' || !c.activatedAt) return true;
-    const limits = { daily: 86400000, weekly: 604800000, monthly: 2592000000, yearly: 31536000000 };
-    return (Date.now() - c.activatedAt) <= (limits[c.type] || 0);
-}
 function loginWithCode() {
     const code = document.getElementById('accessCodeInput').value.trim();
     const idx = appConfig.codes.findIndex(c => c.code === code);
     if (idx === -1) return showToast("❌ الكود غير صحيح");
-    if (!isCodeValidTime(appConfig.codes[idx])) return showToast("⛔ الكود متوقف أو منتهي");
-    if (!appConfig.codes[idx].activatedAt) { appConfig.codes[idx].activatedAt = Date.now(); pushConfigToCloud(); }
-    isAdminLoggedIn = false;
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appScreen').style.display = 'block';
     renderGovChips();
@@ -82,50 +59,6 @@ function showSection(s) {
     document.getElementById('searchSection').style.display = s === 'search' ? 'block' : 'none';
     document.getElementById('detailsView').style.display = 'none';
 }
-
-function setGlobalAppPower(state) {
-    appConfig.isAppRunning = state;
-    pushConfigToCloud();
-    showToast(state ? "✅ تم التشغيل" : "⛔ تم الإيقاف");
-}
-
-function updateGlobalAnnouncement() {
-    appConfig.announcement = document.getElementById('announcementInput').value.trim();
-    pushConfigToCloud();
-    showToast("📢 تم التحديث");
-}
-
-function generateNewCode() {
-    const note = document.getElementById('newCodeNote').value.trim() || "مستخدم";
-    const type = document.getElementById('newCodeDuration').value;
-    const code = "IQ-" + Math.floor(100000 + Math.random() * 900000);
-    appConfig.codes.unshift({ code, note, type, active: true, activatedAt: null });
-    document.getElementById('newCodeNote').value = "";
-    pushConfigToCloud();
-    renderCodesList();
-    showToast("✅ تم توليد: " + code);
-}
-
-function toggleCodeState(i) { appConfig.codes[i].active = !appConfig.codes[i].active; pushConfigToCloud(); renderCodesList(); }
-function reactivateCode(i) { appConfig.codes[i].active = true; appConfig.codes[i].activatedAt = null; pushConfigToCloud(); renderCodesList(); showToast("🔄 تم التنشيط"); }
-function deleteCode(i) { appConfig.codes.splice(i, 1); pushConfigToCloud(); renderCodesList(); }
-function renderCodesList() {
-    const box = document.getElementById('codesList');
-    if (!box) return;
-    box.innerHTML = '';
-    appConfig.codes.forEach((c, i) => {
-        const div = document.createElement('div');
-        div.className = 'code-card';
-        div.style.marginBottom = '8px';
-        div.innerHTML = '<strong>' + c.code + '</strong> (' + c.note + ' - ' + c.type + ')<br>' +
-            '<button class="copy-btn" onclick="copyText(\'' + c.code + '\')">📋 نسخ</button> ' +
-            '<button class="copy-btn" onclick="toggleCodeState(' + i + ')">' + (c.active ? '⏸️ إيقاف' : '▶️ تشغيل') + '</button> ' +
-            '<button class="copy-btn" onclick="reactivateCode(' + i + ')">🔄 تنشيط</button> ' +
-            '<button class="copy-btn" onclick="deleteCode(' + i + ')">🗑️</button>';
-        box.appendChild(div);
-    });
-}
-
 const sampleDatabase = [
     { gov: "بغداد", ration_no: "49821035", first_name: "أحمد", father_name: "جاسم", grand_name: "محمد", birth_year: "1984", rc_no: "204 - مركز الكرخ", mother_name: "سعاد", mother_father: "كريم", location: "المنصور", status: "مستمر", job: "موظف", mahalla: "625", zuqaq: "14", dar: "22" },
     { gov: "بغداد", ration_no: "49821035", first_name: "منى", father_name: "صادق", grand_name: "عبد الرضا", birth_year: "1989", rc_no: "204 - مركز الكرخ", mother_name: "فاطمة", mother_father: "حسن", location: "المنصور", status: "مستمر", job: "ربة منزل", mahalla: "625", zuqaq: "14", dar: "22" }
@@ -149,7 +82,6 @@ function renderGovChips() {
         box.appendChild(chip);
     });
 }
-
 function executeSearch() {
     const gov = document.getElementById('govSelect').value;
     const q = document.getElementById('searchQuery').value.trim();
@@ -207,5 +139,4 @@ function backToSearch() { document.getElementById('detailsView').style.display =
 function copyText(t) { navigator.clipboard.writeText(t).then(() => showToast("✅ تم النسخ: " + t)); }
 function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
 
-syncRemoteConfig();
-setInterval(syncRemoteConfig, 15000);
+applyGlobalConfig();
