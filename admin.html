@@ -3,23 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة تحكم المطور</title>
-    <link rel="manifest" href="./admin-manifest.json">
+    <title>لوحة تحكم المطور - ADMIN 12</title>
     <link rel="stylesheet" href="./style.css">
 </head>
 <body>
     <div id="loginScreen">
         <div class="login-card">
             <h2 style="color:var(--primary); margin-bottom:15px;">🔐 دخول المطور</h2>
-            <div id="adminLoginForm">
-                <input type="text" id="adminUser" class="form-control" placeholder="اسم المستخدم">
-                <input type="password" id="adminPass" class="form-control" placeholder="كلمة المرور">
-                <button class="btn-main" onclick="loginAdminStandalone()">دخول لوحة التحكم</button>
-            </div>
-            <div id="directInstallBox" style="margin-top:18px; padding-top:15px; border-top:1px dashed var(--border);">
-                <button onclick="triggerAppInstall()" style="width:100%; padding:12px; background:#16a34a; color:white; border:none; border-radius:10px; font-weight:bold; font-size:15px; cursor:pointer;">
+            <input type="text" id="adminUser" class="form-control" placeholder="اسم المستخدم">
+            <input type="password" id="adminPass" class="form-control" placeholder="كلمة المرور">
+            <button type="button" class="btn-main" id="btnAdminEnter">دخول لوحة التحكم</button>
+
+            <div style="margin-top:18px; padding-top:15px; border-top:1px dashed var(--border);">
+                <button type="button" id="btnAdminInstall" style="width:100%; padding:12px; background:#16a34a; color:white; border:none; border-radius:10px; font-weight:bold; font-size:15px; cursor:pointer;">
                     📲 تثبيت تطبيق الإدارة
                 </button>
             </div>
         </div>
     </div>
+    <div id="appScreen">
+        <div class="topbar">
+            <strong>⚙️ لوحة تحكم المطور</strong>
+            <button type="button" class="nav-btn" onclick="location.reload()">خروج</button>
+        </div>
+
+        <div class="container">
+            <div class="admin-box">
+                <h4>🚨 حالة التطبيق (إيقاف/تشغيل شامل)</h4>
+                <div style="margin-top:10px; display:flex; gap:8px;">
+                    <button type="button" class="btn-danger" onclick="setGlobalAppPower(false)">⛔ إيقاف التطبيق</button>
+                    <button type="button" class="btn-success" onclick="setGlobalAppPower(true)">✅ تشغيل التطبيق</button>
+                </div>
+            </div>
+            <div class="admin-box">
+                <h4>📢 شريط الإعلان العلوي</h4>
+                <input type="text" id="announcementInput" class="form-control" placeholder="اكتب الإعلان...">
+                <button type="button" class="btn-main" onclick="updateGlobalAnnouncement()">تحديث الإعلان</button>
+            </div>
+            <div class="admin-box">
+                <h4>🔑 توليد وإدارة الأكواد</h4>
+                <input type="text" id="newCodeNote" class="form-control" placeholder="اسم المستلم...">
+                <select id="newCodeDuration" class="form-control">
+                    <option value="daily">يومي</option><option value="weekly">أسبوعي</option>
+                    <option value="monthly">شهري</option><option value="yearly">سنوي</option><option value="lifetime">دائمي</option>
+                </select>
+                <button type="button" class="btn-main" onclick="generateNewCode()">+ توليد كود</button>
+                <div id="codesList" style="margin-top:12px;"></div>
+            </div>
+        </div>
+    </div>
+    <div id="toast"></div>
+    <script src="./app.js"></script>
+    <script>
+        document.getElementById('btnAdminEnter').onclick = function() {
+            const u = document.getElementById('adminUser').value.trim();
+            const p = document.getElementById('adminPass').value.trim();
+            if (u === 'admin' && p === '1234') {
+                isAdminLoggedIn = true;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appScreen').style.display = 'block';
+                if (typeof appConfig !== 'undefined') {
+                    document.getElementById('announcementInput').value = appConfig.announcement || '';
+                    if (typeof renderCodesList === 'function') renderCodesList();
+                }
+            } else {
+                alert("❌ اسم المستخدم أو كلمة المرور غير صحيحة");
+            }
+        };
+
+        document.getElementById('btnAdminInstall').onclick = function() {
+            if (typeof triggerAppInstall === 'function') triggerAppInstall();
+            else alert("اضغط النقاط الثلاث (⋮) بالأعلى ثم اختر (تثبيت التطبيق)");
+        };
+    </script>
+</body>
+</html>
