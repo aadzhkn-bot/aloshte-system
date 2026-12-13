@@ -3,17 +3,31 @@ const FIREBASE_DB_URL = "";
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
 let deferredPrompt;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+window.addEventListener('DOMContentLoaded', () => {
+    const box = document.getElementById('directInstallBox');
+    if (box && isStandalone) box.style.display = 'none';
+});
+
 window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredPrompt = e;
-    document.getElementById('installBanner').style.display = 'flex';
 });
-document.getElementById('installBtn').onclick = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    document.getElementById('installBanner').style.display = 'none';
-};
+
+async function triggerAppInstall() {
+    if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+            const box = document.getElementById('directInstallBox');
+            if (box) box.style.display = 'none';
+        }
+        deferredPrompt = null;
+    } else {
+        alert("لتثبيت التطبيق:\n• في أندرويد (Chrome): اضغط على النقاط الثلاث (⋮) بالأعلى ثم اختر (تثبيت التطبيق / Install app).\n• في آيفون (Safari): اضغط على زر المشاركة (⬆️) بالأسفل ثم اختر (إضافة إلى الصفحة الرئيسية).");
+    }
+}
 
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
@@ -40,12 +54,14 @@ async function pushConfigToCloud() {
         await fetch(FIREBASE_DB_URL + '/config.json', { method: 'PUT', body: JSON.stringify(appConfig) });
     } catch (e) {}
 }
-
 function applyGlobalConfig() {
     const bar = document.getElementById('globalAnnouncementBar');
-    bar.style.display = appConfig.announcement ? 'block' : 'none';
-    bar.innerText = appConfig.announcement || '';
-    document.getElementById('appSuspendedScreen').style.display = (!appConfig.isAppRunning && !isAdminLoggedIn) ? 'flex' : 'none';
+    if (bar) {
+        bar.style.display = appConfig.announcement ? 'block' : 'none';
+        bar.innerText = appConfig.announcement || '';
+    }
+    const susp = document.getElementById('appSuspendedScreen');
+    if (susp) susp.style.display = (!appConfig.isAppRunning && !isAdminLoggedIn) ? 'flex' : 'none';
 }
 
 function isCodeValidTime(c) {
@@ -55,19 +71,6 @@ function isCodeValidTime(c) {
     return (Date.now() - c.activatedAt) <= (limits[c.type] || 0);
 }
 
-function switchLoginTab(t) {
-    const isCode = t === 'code';
-    document.querySelectorAll('.tab-btn')[0].classList.toggle('active', isCode);
-    document.querySelectorAll('.tab-btn')[1].classList.toggle('active', !isCode);
-    document.getElementById('codeLoginForm').style.display = isCode ? 'block' : 'none';
-    document.getElementById('adminLoginForm').style.display = isCode ? 'none' : 'block';
-}
-
-function openAdminBypass() {
-    document.getElementById('appSuspendedScreen').style.display = 'none';
-    switchLoginTab('admin');
-}
-
 function loginWithCode() {
     const code = document.getElementById('accessCodeInput').value.trim();
     const idx = appConfig.codes.findIndex(c => c.code === code);
@@ -75,38 +78,21 @@ function loginWithCode() {
     if (!isCodeValidTime(appConfig.codes[idx])) return showToast("⛔ الكود متوقف أو منتهي");
     if (!appConfig.codes[idx].activatedAt) { appConfig.codes[idx].activatedAt = Date.now(); pushConfigToCloud(); }
     isAdminLoggedIn = false;
-    enterApp(false);
-}
-
-function loginAsAdmin() {
-    if (document.getElementById('adminUser').value.trim() === 'admin' && document.getElementById('adminPass').value.trim() === '1234') {
-        isAdminLoggedIn = true;
-        enterApp(true);
-    } else showToast("❌ خطأ بالبيانات");
-}
-
-function enterApp(isAdmin) {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appScreen').style.display = 'block';
-    document.getElementById('navAdminBtn').style.display = isAdmin ? 'inline-block' : 'none';
-    document.getElementById('announcementInput').value = appConfig.announcement;
     renderGovChips();
     executeSearch();
-    if (isAdmin) renderCodesList();
     applyGlobalConfig();
 }
 
 function logout() {
-    isAdminLoggedIn = false;
     document.getElementById('appScreen').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
-    applyGlobalConfig();
 }
 
 function showSection(s) {
     document.getElementById('searchSection').style.display = s === 'search' ? 'block' : 'none';
     document.getElementById('detailsView').style.display = 'none';
-    document.getElementById('adminView').style.display = s === 'admin' ? 'block' : 'none';
 }
 
 function setGlobalAppPower(state) {
@@ -120,7 +106,6 @@ function updateGlobalAnnouncement() {
     pushConfigToCloud();
     showToast("📢 تم التحديث");
 }
-
 function generateNewCode() {
     const note = document.getElementById('newCodeNote').value.trim() || "مستخدم";
     const type = document.getElementById('newCodeDuration').value;
@@ -138,6 +123,7 @@ function deleteCode(i) { appConfig.codes.splice(i, 1); pushConfigToCloud(); rend
 
 function renderCodesList() {
     const box = document.getElementById('codesList');
+    if (!box) return;
     box.innerHTML = '';
     appConfig.codes.forEach((c, i) => {
         const div = document.createElement('div');
@@ -157,7 +143,6 @@ const sampleDatabase = [
     { gov: "بغداد", ration_no: "49821035", first_name: "منى", father_name: "صادق", grand_name: "عبد الرضا", birth_year: "1989", rc_no: "204 - مركز الكرخ", mother_name: "فاطمة", mother_father: "حسن", location: "المنصور", status: "مستمر", job: "ربة منزل", mahalla: "625", zuqaq: "14", dar: "22" }
 ];
 if (!localStorage.getItem('offline_records')) localStorage.setItem('offline_records', JSON.stringify(sampleDatabase));
-
 const govs = ["ALL", "بغداد", "البصرة", "نينوى", "أربيل", "النجف", "كربلاء", "السليمانية", "دهوك", "كركوك", "الأنبار", "ديالى", "بابل", "واسط", "صلاح الدين", "ذي قار", "القادسية", "ميسان", "المثنى"];
 function renderGovChips() {
     const box = document.getElementById('govChipsContainer');
@@ -203,7 +188,6 @@ function openDetails(p) {
     const full = p.first_name + ' ' + p.father_name + ' ' + p.grand_name;
     document.getElementById('detFullName').innerText = full;
     document.getElementById('detSubInfo').innerText = p.gov + ' | البطاقة: ' + p.ration_no;
-
     const fields = [
         ["الاسم الكامل", full], ["البطاقة التموينية", p.ration_no], ["مركز التموين", p.rc_no],
         ["المحافظة", p.gov], ["الموقع", p.location], ["العنوان", 'م ' + p.mahalla + ' / ز ' + p.zuqaq + ' / د ' + p.dar],
@@ -217,7 +201,6 @@ function openDetails(p) {
         d.innerHTML = '<div><small style="color:gray;">' + k + '</small><br><strong>' + v + '</strong></div><button class="copy-btn" onclick="copyText(\'' + v + '\')">📋</button>';
         fGrid.appendChild(d);
     });
-
     const fam = (JSON.parse(localStorage.getItem('offline_records')) || []).filter(r => r.ration_no === p.ration_no);
     document.getElementById('familyHeader').innerText = 'أفراد العائلة (' + fam.length + ')';
     const famGrid = document.getElementById('familyGrid');
@@ -237,4 +220,3 @@ function showToast(m) { const t = document.getElementById('toast'); t.innerText 
 
 syncRemoteConfig();
 setInterval(syncRemoteConfig, 15000);
-
