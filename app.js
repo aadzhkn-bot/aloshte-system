@@ -1,4 +1,4 @@
-const WORKER_API_URL = "https://workers.dev";
+const WORKER_API_URL = "https://" + "aloshte-api.aadzhkn.workers.dev";
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -168,4 +168,3 @@ function showToast(m) {
 }
 
 applyGlobalConfig();
-
