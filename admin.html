@@ -3,16 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة تحكم المطور - الإدارة</title>
+    <title>لوحة تحكم المطور</title>
     <link rel="manifest" href="./admin-manifest.json">
     <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-    <div id="installBanner">
-        <span>📲 تثبيت تطبيق لوحة الإدارة</span>
-        <button class="install-btn" id="installBtn">تثبيت الآن</button>
-    </div>
-
     <div id="loginScreen">
         <div class="login-card">
             <h2 style="color:var(--primary); margin-bottom:15px;">🔐 دخول المطور</h2>
@@ -21,56 +16,10 @@
                 <input type="password" id="adminPass" class="form-control" placeholder="كلمة المرور">
                 <button class="btn-main" onclick="loginAdminStandalone()">دخول لوحة التحكم</button>
             </div>
-        </div>
-    </div>
-    <div id="appScreen">
-        <div class="topbar">
-            <strong>⚙️ لوحة تحكم المطور</strong>
-            <button class="nav-btn" onclick="logoutAdminStandalone()">خروج</button>
-        </div>
-
-        <div class="container">
-            <div class="admin-box">
-                <h4>🚨 حالة التطبيق (إيقاف/تشغيل شامل)</h4>
-                <div style="margin-top:10px; display:flex; gap:8px;">
-                    <button class="btn-danger" onclick="setGlobalAppPower(false)">⛔ إيقاف التطبيق</button>
-                    <button class="btn-success" onclick="setGlobalAppPower(true)">✅ تشغيل التطبيق</button>
-                </div>
-            </div>
-            <div class="admin-box">
-                <h4>📢 شريط الإعلان العلوي</h4>
-                <input type="text" id="announcementInput" class="form-control" placeholder="اكتب الإعلان...">
-                <button class="btn-main" onclick="updateGlobalAnnouncement()">تحديث الإعلان</button>
-            </div>
-            <div class="admin-box">
-                <h4>🔑 توليد وإدارة الأكواد</h4>
-                <input type="text" id="newCodeNote" class="form-control" placeholder="اسم المستلم...">
-                <select id="newCodeDuration" class="form-control">
-                    <option value="daily">يومي</option><option value="weekly">أسبوعي</option>
-                    <option value="monthly">شهري</option><option value="yearly">سنوي</option><option value="lifetime">دائمي</option>
-                </select>
-                <button class="btn-main" onclick="generateNewCode()">+ توليد كود</button>
-                <div id="codesList" style="margin-top:12px;"></div>
+            <div id="directInstallBox" style="margin-top:18px; padding-top:15px; border-top:1px dashed var(--border);">
+                <button onclick="triggerAppInstall()" style="width:100%; padding:12px; background:#16a34a; color:white; border:none; border-radius:10px; font-weight:bold; font-size:15px; cursor:pointer;">
+                    📲 تثبيت تطبيق الإدارة
+                </button>
             </div>
         </div>
     </div>
-    <div id="toast"></div>
-    <script src="./app.js"></script>
-    <script>
-        function loginAdminStandalone() {
-            if (document.getElementById('adminUser').value.trim() === 'admin' && document.getElementById('adminPass').value.trim() === '1234') {
-                isAdminLoggedIn = true;
-                document.getElementById('loginScreen').style.display = 'none';
-                document.getElementById('appScreen').style.display = 'block';
-                document.getElementById('announcementInput').value = appConfig.announcement;
-                renderCodesList();
-            } else showToast("❌ خطأ بالبيانات");
-        }
-        function logoutAdminStandalone() {
-            isAdminLoggedIn = false;
-            document.getElementById('appScreen').style.display = 'none';
-            document.getElementById('loginScreen').style.display = 'flex';
-        }
-    </script>
-</body>
-</html>
