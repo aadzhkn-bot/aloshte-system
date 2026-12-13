@@ -1,18 +1,16 @@
 {
-  "name": "لوحة تحكم المطور - CODE 12",
-  "short_name": "إدارة CODE 12",
+  "name": "لوحة إدارة CODE 12",
+  "short_name": "ADMIN 12",
   "start_url": "/admin.html",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "dir": "rtl",
-  "lang": "ar",
   "icons": [
     {
-      "src": "https://flaticon.com",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
