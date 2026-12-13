@@ -1,4 +1,4 @@
-const FIREBASE_DB_URL = "";
+const WORKER_API_URL = "https://workers.dev";
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -25,6 +25,7 @@ async function triggerAppInstall() {
         alert("لتثبيت التطبيق:\nاضغط النقاط الثلاث (⋮) في أعلى المتصفح ثم اختر (تثبيت التطبيق / Install app)");
     }
 }
+
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
     announcement: "📢 أهلاً بكم في منظومة الاستعلام الموحد للمحافظات الـ 18",
@@ -59,13 +60,8 @@ function showSection(s) {
     document.getElementById('searchSection').style.display = s === 'search' ? 'block' : 'none';
     document.getElementById('detailsView').style.display = 'none';
 }
-const sampleDatabase = [
-    { gov: "بغداد", ration_no: "49821035", first_name: "أحمد", father_name: "جاسم", grand_name: "محمد", birth_year: "1984", rc_no: "204 - مركز الكرخ", mother_name: "سعاد", mother_father: "كريم", location: "المنصور", status: "مستمر", job: "موظف", mahalla: "625", zuqaq: "14", dar: "22" },
-    { gov: "بغداد", ration_no: "49821035", first_name: "منى", father_name: "صادق", grand_name: "عبد الرضا", birth_year: "1989", rc_no: "204 - مركز الكرخ", mother_name: "فاطمة", mother_father: "حسن", location: "المنصور", status: "مستمر", job: "ربة منزل", mahalla: "625", zuqaq: "14", dar: "22" }
-];
-if (!localStorage.getItem('offline_records')) localStorage.setItem('offline_records', JSON.stringify(sampleDatabase));
-
 const govs = ["ALL", "بغداد", "البصرة", "نينوى", "أربيل", "النجف", "كربلاء", "السليمانية", "دهوك", "كركوك", "الأنبار", "ديالى", "بابل", "واسط", "صلاح الدين", "ذي قار", "القادسية", "ميسان", "المثنى"];
+
 function renderGovChips() {
     const box = document.getElementById('govChipsContainer');
     box.innerHTML = '';
@@ -82,61 +78,113 @@ function renderGovChips() {
         box.appendChild(chip);
     });
 }
-function executeSearch() {
+
+async function executeSearch() {
     const gov = document.getElementById('govSelect').value;
     const q = document.getElementById('searchQuery').value.trim();
-    const records = JSON.parse(localStorage.getItem('offline_records')) || [];
-    const res = records.filter(r => (gov === 'ALL' || r.gov === gov) && (!q || (r.first_name + ' ' + r.father_name + ' ' + r.grand_name).includes(q) || r.ration_no.includes(q)));
-    document.getElementById('resultsCount').innerText = "النتائج: " + res.length;
+    const countEl = document.getElementById('resultsCount');
     const grid = document.getElementById('resultsGrid');
-    grid.innerHTML = '';
-    res.forEach(p => {
-        const card = document.createElement('div');
-        card.className = 'result-card';
-        card.innerHTML = '<strong>' + p.first_name + ' ' + p.father_name + ' ' + p.grand_name + '</strong><div style="font-size:12px;color:gray;">' + p.gov + ' | البطاقة: ' + p.ration_no + '</div>';
-        const btn = document.createElement('button');
-        btn.className = 'btn-details';
-        btn.innerText = 'التفاصيل والعائلة ⬅';
-        btn.onclick = () => openDetails(p);
-        card.appendChild(btn);
-        grid.appendChild(card);
-    });
-}
 
-function openDetails(p) {
+    countEl.innerText = "جاري البحث...";
+    grid.innerHTML = '';
+
+    try {
+        const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(gov)}&q=${encodeURIComponent(q)}`);
+        const result = await response.json();
+
+        if (!result.success) {
+            countEl.innerText = "خطأ في الاتصال";
+            return showToast("❌ " + result.error);
+        }
+
+        const res = result.data || [];
+        countEl.innerText = "النتائج: " + res.length;
+
+        res.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'result-card';
+            card.innerHTML = `<strong>${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}</strong><div style="font-size:12px;color:gray;">${p.gov || ''} | البطاقة: ${p.ration_no || ''}</div>`;
+            
+            const btn = document.createElement('button');
+            btn.className = 'btn-details';
+            btn.innerText = 'التفاصيل والعائلة ⬅';
+            btn.onclick = () => openDetails(p);
+            
+            card.appendChild(btn);
+            grid.appendChild(card);
+        });
+    } catch (err) {
+        countEl.innerText = "تعذر الاتصال بالسيرفر";
+        showToast("❌ تأكد من الإنترنت أو إعدادات الـ Worker");
+    }
+}
+async function openDetails(p) {
     document.getElementById('searchSection').style.display = 'none';
     document.getElementById('detailsView').style.display = 'block';
-    const full = p.first_name + ' ' + p.father_name + ' ' + p.grand_name;
+    
+    const full = `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`;
     document.getElementById('detFullName').innerText = full;
-    document.getElementById('detSubInfo').innerText = p.gov + ' | البطاقة: ' + p.ration_no;
+    document.getElementById('detSubInfo').innerText = `${p.gov || ''} | البطاقة: ${p.ration_no || ''}`;
+    
     const fields = [
-        ["الاسم الكامل", full], ["البطاقة التموينية", p.ration_no], ["مركز التموين", p.rc_no],
-        ["المحافظة", p.gov], ["الموقع", p.location], ["العنوان", 'م ' + p.mahalla + ' / ز ' + p.zuqaq + ' / د ' + p.dar],
-        ["المواليد", p.birth_year], ["اسم الأم", p.mother_name + ' ' + p.mother_father], ["العمل", p.job], ["الحالة", p.status]
+        ["الاسم الكامل", full],
+        ["البطاقة التموينية", p.ration_no || '-'],
+        ["مركز التموين", p.rc_no || '-'],
+        ["المحافظة", p.gov || '-'],
+        ["الموقع", p.location || '-'],
+        ["العنوان", `م ${p.mahalla || '-'} / ز ${p.zuqaq || '-'} / د ${p.dar || '-'}`],
+        ["المواليد", p.birth_year || '-'],
+        ["اسم الأم", `${p.mother_name || ''} ${p.mother_father || ''}`],
+        ["العمل", p.job || '-'],
+        ["الحالة", p.status || '-']
     ];
+
     const fGrid = document.getElementById('allFieldsGrid');
     fGrid.innerHTML = '';
     fields.forEach(([k, v]) => {
         const d = document.createElement('div');
         d.className = 'field-card';
-        d.innerHTML = '<div><small style="color:gray;">' + k + '</small><br><strong>' + v + '</strong></div><button class="copy-btn" onclick="copyText(\'' + v + '\')">📋</button>';
+        d.innerHTML = `<div><small style="color:gray;">${k}</small><br><strong>${v}</strong></div><button class="copy-btn" onclick="copyText('${v}')">📋</button>`;
         fGrid.appendChild(d);
     });
-    const fam = (JSON.parse(localStorage.getItem('offline_records')) || []).filter(r => r.ration_no === p.ration_no);
-    document.getElementById('familyHeader').innerText = 'أفراد العائلة (' + fam.length + ')';
+
+    const famHeader = document.getElementById('familyHeader');
     const famGrid = document.getElementById('familyGrid');
+    famHeader.innerText = 'جاري جلب أفراد العائلة...';
     famGrid.innerHTML = '';
-    fam.forEach(m => {
-        const mName = m.first_name + ' ' + m.father_name + ' ' + m.grand_name;
-        const d = document.createElement('div');
-        d.className = 'family-card';
-        d.innerHTML = '<strong>' + mName + '</strong> <button class="copy-btn" onclick="copyText(\'' + mName + '\')">📋</button><br><small>تولد: ' + m.birth_year + ' | ' + m.job + '</small>';
-        famGrid.appendChild(d);
-    });
+
+    try {
+        const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(p.ration_no)}`);
+        const result = await response.json();
+        const fam = result.data || [];
+
+        famHeader.innerText = `أفراد العائلة (${fam.length})`;
+        fam.forEach(m => {
+            const mName = `${m.first_name || ''} ${m.father_name || ''} ${m.grand_name || ''}`;
+            const d = document.createElement('div');
+            d.className = 'family-card';
+            d.innerHTML = `<strong>${mName}</strong> <button class="copy-btn" onclick="copyText('${mName}')">📋</button><br><small>تولد: ${m.birth_year || '-'} | ${m.job || '-'}</small>`;
+            famGrid.appendChild(d);
+        });
+    } catch (err) {
+        famHeader.innerText = 'تعذر تحميل أفراد العائلة';
+    }
 }
 
-function backToSearch() { document.getElementById('detailsView').style.display = 'none'; document.getElementById('searchSection').style.display = 'block'; }
-function copyText(t) { navigator.clipboard.writeText(t).then(() => showToast("✅ تم النسخ: " + t)); }
-function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
+function backToSearch() {
+    document.getElementById('detailsView').style.display = 'none';
+    document.getElementById('searchSection').style.display = 'block';
+}
+
+function copyText(t) {
+    navigator.clipboard.writeText(t).then(() => showToast("✅ تم النسخ: " + t));
+}
+
+function showToast(m) {
+    const t = document.getElementById('toast');
+    t.innerText = m;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2000);
+}
 
 applyGlobalConfig();
