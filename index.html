@@ -9,10 +9,6 @@
 </head>
 <body>
     <div id="globalAnnouncementBar">📢 أهلاً بكم في منظومة الاستعلام الموحد</div>
-    <div id="installBanner">
-        <span>📲 تثبيت التطبيق (أونلاين + أوفلاين)</span>
-        <button class="install-btn" id="installBtn">تثبيت الآن</button>
-    </div>
 
     <div id="appSuspendedScreen">
         <div class="suspend-card">
@@ -24,10 +20,18 @@
     <div id="loginScreen">
         <div class="login-card">
             <h2 style="color:var(--primary); margin-bottom:8px;">منظومة الاستعلام الموحد</h2>
-            <p style="font-size:13px; color:var(--muted); margin-bottom:18px;">أدخل كود التفعيل الخاص بك للدخول</p>
+            <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">أدخل كود التفعيل الخاص بك للدخول</p>
+
             <div id="codeLoginForm">
                 <input type="text" id="accessCodeInput" class="form-control" placeholder="أدخل كود التفعيل هنا...">
                 <button class="btn-main" onclick="loginWithCode()">تفعيل وفتح التطبيق</button>
+            </div>
+
+            <div id="directInstallBox" style="margin-top:18px; padding-top:15px; border-top:1px dashed var(--border);">
+                <button id="mainInstallBtn" onclick="triggerAppInstall()" style="width:100%; padding:12px; background:#16a34a; color:white; border:none; border-radius:10px; font-weight:bold; font-size:15px; cursor:pointer;">
+                    📲 تثبيت التطبيق على جهازك
+                </button>
+                <div style="font-size:11px; color:var(--muted); margin-top:6px;">يعمل أونلاين وأوفلاين بعد التثبيت</div>
             </div>
         </div>
     </div>
