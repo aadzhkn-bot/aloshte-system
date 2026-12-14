@@ -18,6 +18,10 @@ function applyGlobalConfig() {
     }
 }
 
+function cleanName(str) {
+    return (str || '').replace(/\s+/g, ' ').trim();
+}
+
 function loginWithCode() {
     const code = document.getElementById('accessCodeInput').value.trim();
     const idx = appConfig.codes.findIndex(c => c.code === code);
@@ -25,7 +29,6 @@ function loginWithCode() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appScreen').style.display = 'block';
     renderGovChips();
-    executeSearch();
     applyGlobalConfig();
 }
 
@@ -52,7 +55,9 @@ function renderGovChips() {
             document.querySelectorAll('.gov-chip').forEach(x => x.classList.remove('active'));
             chip.classList.add('active');
             document.getElementById('govSelect').value = g;
-            executeSearch();
+            if (document.getElementById('searchQuery').value.trim()) {
+                executeSearch();
+            }
         };
         box.appendChild(chip);
     });
@@ -63,6 +68,12 @@ async function executeSearch() {
     const q = document.getElementById('searchQuery').value.trim();
     const countEl = document.getElementById('resultsCount');
     const grid = document.getElementById('resultsGrid');
+
+    if (!q) {
+        countEl.innerText = "اكتب اسماً أو رقم بطاقة للبحث";
+        grid.innerHTML = '';
+        return;
+    }
 
     countEl.innerText = "جاري البحث...";
     grid.innerHTML = '';
@@ -80,7 +91,7 @@ async function executeSearch() {
         countEl.innerText = "النتائج: " + res.length;
 
         res.forEach(p => {
-            const name = p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`;
+            const name = cleanName(p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`);
             const card = document.createElement('div');
             card.className = 'result-card';
             card.innerHTML = `<strong>${name}</strong><div style="font-size:12px;color:gray;">${p.gov || ''} | البطاقة: ${p.ration_no || ''}</div>`;
@@ -103,7 +114,7 @@ async function openDetails(p) {
     document.getElementById('searchSection').style.display = 'none';
     document.getElementById('detailsView').style.display = 'block';
     
-    const full = p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`;
+    const full = cleanName(p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`);
     document.getElementById('detFullName').innerText = full;
     document.getElementById('detSubInfo').innerText = `${p.gov || ''} | البطاقة: ${p.ration_no || ''}`;
     
@@ -115,7 +126,7 @@ async function openDetails(p) {
         ["الموقع", p.location || '-'],
         ["العنوان", `م ${p.mahalla || '-'} / ز ${p.zuqaq || '-'} / د ${p.dar || '-'}`],
         ["المواليد", p.birth_year || '-'],
-        ["اسم الأم", p.mother_full || '-'],
+        ["اسم الأم", cleanName(p.mother_full) || '-'],
         ["العمل / الحالة", `${p.job || '-'} | ${p.status || '-'}`]
     ];
 
@@ -134,13 +145,13 @@ async function openDetails(p) {
     famGrid.innerHTML = '';
 
     try {
-        const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(p.ration_no)}`);
+        const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(p.ration_no)}&gov=${encodeURIComponent(p.gov)}`);
         const result = await response.json();
         const fam = result.data || [];
 
         famHeader.innerText = `أفراد العائلة (${fam.length})`;
         fam.forEach(m => {
-            const mName = m.full_name || `${m.first_name || ''} ${m.father_name || ''} ${m.grand_name || ''}`;
+            const mName = cleanName(m.full_name || `${m.first_name || ''} ${m.father_name || ''} ${m.grand_name || ''}`);
             const d = document.createElement('div');
             d.className = 'family-card';
             d.innerHTML = `<strong>${mName}</strong> <button class="copy-btn" onclick="copyText('${mName}')">📋</button><br><small>تولد: ${m.birth_year || '-'} | تسلسل: ${m.seq_no || '-'}</small>`;
