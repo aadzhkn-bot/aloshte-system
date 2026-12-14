@@ -1,4 +1,5 @@
-const WORKER_API_URL = "https://" + "aloshte-api.aadzhkn.workers.dev";
+const WORKER_API_URL = "https://workers.dev";
+let isAdminLoggedIn = false;
 
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
@@ -6,7 +7,49 @@ let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     codes: [{ code: "IQ-2026", note: "كود عام", type: "lifetime", active: true, activatedAt: null }]
 };
 
+async function syncConfigFromServer() {
+    try {
+        const res = await fetch(`${WORKER_API_URL}/config?t=${Date.now()}`);
+        const data = await res.json();
+        if (data.success && data.config) {
+            appConfig = data.config;
+            localStorage.setItem('app_global_config', JSON.stringify(appConfig));
+        }
+    } catch (e) {}
+    applyGlobalConfig();
+    if (typeof renderCodesList === 'function') renderCodesList();
+}
+
+async function saveConfigToServer() {
+    localStorage.setItem('app_global_config', JSON.stringify(appConfig));
+    applyGlobalConfig();
+    try {
+        const res = await fetch(`${WORKER_API_URL}/config`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: "1234", config: appConfig })
+        });
+        const data = await res.json();
+        if (data.success) showToast("✅ تم الحفظ والمزامنة مع جميع التطبيقات");
+        else showToast("⚠️ تم الحفظ محلياً فقط");
+    } catch (e) {
+        showToast("⚠️ تعذر الاتصال بالسيرفر، تم الحفظ محلياً");
+    }
+}
+
 function applyGlobalConfig() {
+    const suspendScreen = document.getElementById('appSuspendedScreen');
+    const appScreen = document.getElementById('appScreen');
+    const isAdminPage = !!document.getElementById('btnAdminEnter');
+
+    if (!isAdminPage && appConfig.isAppRunning === false) {
+        if (suspendScreen) suspendScreen.style.display = 'flex';
+        if (appScreen) appScreen.style.display = 'none';
+        return;
+    } else if (suspendScreen) {
+        suspendScreen.style.display = 'none';
+    }
+
     const bar = document.getElementById('globalAnnouncementBar');
     if (bar) {
         bar.style.display = appConfig.announcement ? 'block' : 'none';
@@ -14,18 +57,87 @@ function applyGlobalConfig() {
     }
 }
 
+function setGlobalAppPower(status) {
+    appConfig.isAppRunning = status;
+    saveConfigToServer();
+}
+
+function updateGlobalAnnouncement() {
+    const val = document.getElementById('announcementInput').value.trim();
+    appConfig.announcement = val;
+    saveConfigToServer();
+}
+
+function generateNewCode() {
+    const note = document.getElementById('newCodeNote').value.trim() || "مستخدم";
+    const type = document.getElementById('newCodeDuration').value;
+    const randomCode = "IQ-" + Math.floor(100000 + Math.random() * 900000);
+    appConfig.codes = appConfig.codes || [];
+    appConfig.codes.unshift({ code: randomCode, note, type, active: true, activatedAt: null });
+    document.getElementById('newCodeNote').value = '';
+    renderCodesList();
+    saveConfigToServer();
+}
+
+function deleteCode(index) {
+    appConfig.codes.splice(index, 1);
+    renderCodesList();
+    saveConfigToServer();
+}
+
+function renderCodesList() {
+    const list = document.getElementById('codesList');
+    if (!list) return;
+    list.innerHTML = '';
+    (appConfig.codes || []).forEach((c, idx) => {
+        const div = document.createElement('div');
+        div.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:6px;font-size:13px;";
+        div.innerHTML = `<div><strong>${c.code}</strong> (${c.note}) - <small>${c.type}</small></div>
+                         <div><button onclick="copyText('${c.code}')" style="margin-left:5px;">📋</button>
+                         <button onclick="deleteCode(${idx})" style="color:red;">🗑️</button></div>`;
+        list.appendChild(div);
+    });
+}
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
 
 function openAppDirectly() {
+    const isAdminPage = !!document.getElementById('btnAdminEnter');
+    if (isAdminPage) {
+        syncConfigFromServer();
+        return;
+    }
+
     const login = document.getElementById('loginScreen');
     const app = document.getElementById('appScreen');
     if (login) login.style.display = 'none';
     if (app) app.style.display = 'block';
     renderGovChips();
-    applyGlobalConfig();
+    syncConfigFromServer();
+    updateNetBadge();
 }
 
-function loginWithCode() { openAppDirectly(); }
+function updateNetBadge() {
+    const netText = document.getElementById('netText');
+    if (!netText) return;
+    if (typeof AndroidDB !== "undefined") {
+        netText.innerText = "● أوفلاين (قاعدة محلية شاملة)";
+        netText.style.color = "#fde047";
+    } else {
+        netText.innerText = navigator.onLine ? "● متصل" : "● غير متصل";
+    }
+}
+
+function loginWithCode() {
+    const input = document.getElementById('accessCodeInput').value.trim();
+    const found = (appConfig.codes || []).find(c => c.code === input && c.active);
+    if (found || input === "IQ-2026") {
+        localStorage.setItem('user_activated', 'true');
+        openAppDirectly();
+    } else {
+        showToast("❌ كود التفعيل غير صحيح أو موقوف");
+    }
+}
+
 function logout() { showToast("تم تعطيل تسجيل الخروج مؤقتاً"); }
 function showSection(s) {
     document.getElementById('searchSection').style.display = s === 'search' ? 'block' : 'none';
@@ -68,11 +180,17 @@ async function executeSearch() {
     grid.innerHTML = '';
 
     try {
-        const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(gov)}&q=${encodeURIComponent(q)}`);
-        const result = await response.json();
-        if (!result.success) { countEl.innerText = "خطأ في الاتصال"; return showToast("❌ " + result.error); }
+        let res = [];
+        if (typeof AndroidDB !== "undefined") {
+            const raw = AndroidDB.searchRecords(gov, q);
+            res = JSON.parse(raw || "[]");
+        } else {
+            const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(gov)}&q=${encodeURIComponent(q)}`);
+            const result = await response.json();
+            if (!result.success) { countEl.innerText = "خطأ في الاتصال"; return showToast("❌ " + result.error); }
+            res = result.data || [];
+        }
 
-        const res = result.data || [];
         countEl.innerText = "النتائج: " + res.length;
 
         res.forEach(p => {
@@ -88,8 +206,8 @@ async function executeSearch() {
             grid.appendChild(card);
         });
     } catch (err) {
-        countEl.innerText = "تعذر الاتصال بالسيرفر";
-        showToast("❌ تأكد من الإنترنت");
+        countEl.innerText = "تعذر البحث في القاعدة";
+        showToast("❌ تأكد من وجود ملف القاعدة أو الإنترنت");
     }
 }
 
@@ -131,9 +249,16 @@ async function openDetails(p) {
         const rNo = (p.ration_no || '').trim();
         const gName = (p.gov || '').trim();
         const rcNo = (p.rc_no || '').trim();
-        const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(rNo)}&gov=${encodeURIComponent(gName)}&rc=${encodeURIComponent(rcNo)}`);
-        const result = await response.json();
-        const fam = result.data || [];
+        let fam = [];
+
+        if (typeof AndroidDB !== "undefined") {
+            const rawFam = AndroidDB.getFamily(rNo, gName, rcNo);
+            fam = JSON.parse(rawFam || "[]");
+        } else {
+            const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(rNo)}&gov=${encodeURIComponent(gName)}&rc=${encodeURIComponent(rcNo)}`);
+            const result = await response.json();
+            fam = result.data || [];
+        }
 
         famHeader.innerText = `أفراد العائلة (${fam.length})`;
         fam.forEach(m => {
