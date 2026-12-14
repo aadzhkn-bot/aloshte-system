@@ -14,9 +14,7 @@ function applyGlobalConfig() {
     }
 }
 
-function cleanName(str) {
-    return (str || '').replace(/\s+/g, ' ').trim();
-}
+function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
 
 function openAppDirectly() {
     const login = document.getElementById('loginScreen');
@@ -29,7 +27,6 @@ function openAppDirectly() {
 
 function loginWithCode() { openAppDirectly(); }
 function logout() { showToast("تم تعطيل تسجيل الخروج مؤقتاً"); }
-
 function showSection(s) {
     document.getElementById('searchSection').style.display = s === 'search' ? 'block' : 'none';
     document.getElementById('detailsView').style.display = 'none';
@@ -73,32 +70,26 @@ async function executeSearch() {
     try {
         const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(gov)}&q=${encodeURIComponent(q)}`);
         const result = await response.json();
-
-        if (!result.success) {
-            countEl.innerText = "خطأ في الاتصال";
-            return showToast("❌ " + result.error);
-        }
+        if (!result.success) { countEl.innerText = "خطأ في الاتصال"; return showToast("❌ " + result.error); }
 
         const res = result.data || [];
         countEl.innerText = "النتائج: " + res.length;
 
         res.forEach(p => {
-            const name = cleanName(p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`);
+            const name = cleanName(p.full_name);
             const card = document.createElement('div');
             card.className = 'result-card';
             card.innerHTML = `<strong>${name}</strong><div style="font-size:12px;color:gray;">${p.gov || ''} | مركز: ${p.rc_no || '-'} | البطاقة: ${p.ration_no || ''}</div>`;
-            
             const btn = document.createElement('button');
             btn.className = 'btn-details';
             btn.innerText = 'التفاصيل والعائلة ⬅';
             btn.onclick = () => openDetails(p);
-            
             card.appendChild(btn);
             grid.appendChild(card);
         });
     } catch (err) {
         countEl.innerText = "تعذر الاتصال بالسيرفر";
-        showToast("❌ تأكد من الإنترنت أو إعدادات الـ Worker");
+        showToast("❌ تأكد من الإنترنت");
     }
 }
 
@@ -106,7 +97,7 @@ async function openDetails(p) {
     document.getElementById('searchSection').style.display = 'none';
     document.getElementById('detailsView').style.display = 'block';
     
-    const full = cleanName(p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`);
+    const full = cleanName(p.full_name);
     document.getElementById('detFullName').innerText = full;
     document.getElementById('detSubInfo').innerText = `${p.gov || ''} | البطاقة: ${p.ration_no || ''}`;
     
@@ -143,7 +134,7 @@ async function openDetails(p) {
 
         famHeader.innerText = `أفراد العائلة (${fam.length})`;
         fam.forEach(m => {
-            const mName = cleanName(m.full_name || `${m.first_name || ''} ${m.father_name || ''} ${m.grand_name || ''}`);
+            const mName = cleanName(m.full_name);
             const d = document.createElement('div');
             d.className = 'family-card';
             d.innerHTML = `<strong>${mName}</strong> <button class="copy-btn" onclick="copyText('${mName}')">📋</button><br><small>تولد: ${m.birth_year || '-'} | تسلسل: ${m.seq_no || '-'}</small>`;
@@ -154,11 +145,7 @@ async function openDetails(p) {
     }
 }
 
-function backToSearch() {
-    document.getElementById('detailsView').style.display = 'none';
-    document.getElementById('searchSection').style.display = 'block';
-}
-
+function backToSearch() { document.getElementById('detailsView').style.display = 'none'; document.getElementById('searchSection').style.display = 'block'; }
 function copyText(t) { navigator.clipboard.writeText(t).then(() => showToast("✅ تم النسخ: " + t)); }
 function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
 
