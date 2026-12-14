@@ -1,9 +1,5 @@
 const WORKER_API_URL = "https://" + "aloshte-api.aadzhkn.workers.dev";
 
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-}
-
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
     announcement: "📢 أهلاً بكم في منظومة الاستعلام الموحد للمحافظات الـ 18",
@@ -31,13 +27,8 @@ function openAppDirectly() {
     applyGlobalConfig();
 }
 
-function loginWithCode() {
-    openAppDirectly();
-}
-
-function logout() {
-    showToast("تم تعطيل تسجيل الخروج مؤقتاً");
-}
+function loginWithCode() { openAppDirectly(); }
+function logout() { showToast("تم تعطيل تسجيل الخروج مؤقتاً"); }
 
 function showSection(s) {
     document.getElementById('searchSection').style.display = s === 'search' ? 'block' : 'none';
@@ -58,9 +49,7 @@ function renderGovChips() {
             document.querySelectorAll('.gov-chip').forEach(x => x.classList.remove('active'));
             chip.classList.add('active');
             document.getElementById('govSelect').value = g;
-            if (document.getElementById('searchQuery').value.trim()) {
-                executeSearch();
-            }
+            if (document.getElementById('searchQuery').value.trim()) executeSearch();
         };
         box.appendChild(chip);
     });
@@ -170,15 +159,7 @@ function backToSearch() {
     document.getElementById('searchSection').style.display = 'block';
 }
 
-function copyText(t) {
-    navigator.clipboard.writeText(t).then(() => showToast("✅ تم النسخ: " + t));
-}
-
-function showToast(m) {
-    const t = document.getElementById('toast');
-    t.innerText = m;
-    t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 2000);
-}
+function copyText(t) { navigator.clipboard.writeText(t).then(() => showToast("✅ تم النسخ: " + t)); }
+function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
 
 openAppDirectly();
