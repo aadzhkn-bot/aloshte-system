@@ -19,9 +19,11 @@ jobs:
           mkdir -p build/gen build/obj build/apk/assets android_src
           cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
 
-          cat << 'EOF' > android_src/AndroidManifest.xml
+          NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
+
+          cat << EOF > android_src/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com"
+          <manifest xmlns:android="$NS"
               package="com.code12.offline"
               android:versionCode="1"
               android:versionName="1.0">
