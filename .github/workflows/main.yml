@@ -1,0 +1,37 @@
+name: Build Offline APK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Compile and Package APK
+        run: |
+          SDK=$ANDROID_HOME
+          BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
+          PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
+
+          mkdir -p build/gen build/obj build/apk/assets
+          cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
+
+          $BUILD_TOOLS/aapt package -f -m -J build/gen -M android_src/AndroidManifest.xml -I $PLATFORM
+          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/code12/offline/R.java android_src/MainActivity.java
+          $BUILD_TOOLS/d8 --output build/apk build/obj/com/code12/offline/*.class
+
+          $BUILD_TOOLS/aapt package -f -M android_src/AndroidManifest.xml -A build/apk/assets -I $PLATFORM -F build/unaligned.apk
+          cd build/apk && zip -u ../unaligned.apk classes.dex && cd ../..
+          $BUILD_TOOLS/zipalign -f 4 build/unaligned.apk build/aligned.apk
+
+          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+          $BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out Aloshte-Offline.apk build/aligned.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aloshte-Offline-APK
+          path: Aloshte-Offline.apk
