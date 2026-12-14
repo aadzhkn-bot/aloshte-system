@@ -42,6 +42,140 @@ jobs:
           </manifest>
           EOF
 
+          cat << 'EOF' > android_src/MainActivity.java
+          package com.code12.offline;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.pm.PackageManager;
+          import android.database.Cursor;
+          import android.database.sqlite.SQLiteDatabase;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.File;
+
+          public class MainActivity extends Activity {
+              private WebView webView;
+              private SQLiteDatabase db;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  checkStoragePermission();
+                  openOfflineDatabase();
+
+                  webView = new WebView(this);
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setAllowFileAccess(true);
+
+                  webView.addJavascriptInterface(new WebAppInterface(), "AndroidDB");
+                  webView.setWebViewClient(new WebViewClient());
+                  webView.loadUrl("file:///android_asset/index.html");
+                  setContentView(webView);
+              }
+
+              private void checkStoragePermission() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      if (!Environment.isExternalStorageManager()) {
+                          Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                          intent.setData(Uri.parse("package:" + getPackageName()));
+                          startActivity(intent);
+                      }
+                  } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                          requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 101);
+                      }
+                  }
+              }
+
+              private void openOfflineDatabase() {
+                  try {
+                      File dbFile = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "iraq_offline.db");
+                      if (dbFile.exists()) {
+                          db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                      }
+                  } catch (Exception e) {}
+              }
+
+              public class WebAppInterface {
+                  @JavascriptInterface
+                  public String searchRecords(String gov, String q) {
+                      if (db == null) openOfflineDatabase();
+                      JSONArray arr = new JSONArray();
+                      if (db == null) return arr.toString();
+                      try {
+                          StringBuilder sql = new StringBuilder("SELECT * FROM records WHERE 1=1");
+                          java.util.List<String> args = new java.util.ArrayList<>();
+                          if (!gov.equals("ALL")) {
+                              sql.append(" AND gov = ?");
+                              args.add(gov);
+                          }
+                          if (q.matches("\\d+")) {
+                              sql.append(" AND ration_no LIKE ?");
+                              args.add(q + "%");
+                          } else {
+                              for (String w : q.trim().split("\\s+")) {
+                                  sql.append(" AND full_name LIKE ?");
+                                  args.add("%" + w + "%");
+                              }
+                          }
+                          sql.append(" LIMIT 50");
+                          Cursor c = db.rawQuery(sql.toString(), args.toArray(new String[0]));
+                          while (c.moveToNext()) {
+                              JSONObject obj = new JSONObject();
+                              for (int i = 0; i < c.getColumnCount(); i++) {
+                                  obj.put(c.getColumnName(i), c.getString(i));
+                              }
+                              arr.put(obj);
+                          }
+                          c.close();
+                      } catch (Exception e) {}
+                      return arr.toString();
+                  }
+
+                  @JavascriptInterface
+                  public String getFamily(String ration, String gov, String rc) {
+                      if (db == null) openOfflineDatabase();
+                      JSONArray arr = new JSONArray();
+                      if (db == null) return arr.toString();
+                      try {
+                          Cursor c = db.rawQuery(
+                              "SELECT * FROM records WHERE ration_no = ? AND gov = ? AND rc_no = ? ORDER BY CAST(seq_no AS INTEGER) ASC LIMIT 50",
+                              new String[]{ration, gov, rc}
+                          );
+                          while (c.moveToNext()) {
+                              JSONObject obj = new JSONObject();
+                              for (int i = 0; i < c.getColumnCount(); i++) {
+                                  obj.put(c.getColumnName(i), c.getString(i));
+                              }
+                              arr.put(obj);
+                          }
+                          c.close();
+                      } catch (Exception e) {}
+                      return arr.toString();
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) webView.goBack();
+                  else super.onBackPressed();
+              }
+          }
+          EOF
+
           javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj android_src/MainActivity.java
           $BUILD_TOOLS/d8 --output build/apk build/obj/com/code12/offline/*.class
 
