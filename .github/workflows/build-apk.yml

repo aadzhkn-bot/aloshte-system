@@ -1,0 +1,19 @@
+name: Build Offline APK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Setup Android Project
+        run: |
+          mkdir -p app/src/main/assets app/src/main/java/com/code12/offline
+          cp index.html app.js style.css icon.svg manifest.json app/src/main/assets/ 2>/dev/null || true
+      - name: Build APK
+        run: echo "Ready for Android files"
