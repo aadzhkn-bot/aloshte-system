@@ -128,7 +128,10 @@ async function openDetails(p) {
     famGrid.innerHTML = '';
 
     try {
-        const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(p.ration_no)}&gov=${encodeURIComponent(p.gov)}&rc=${encodeURIComponent(p.rc_no || '')}`);
+        const rNo = (p.ration_no || '').trim();
+        const gName = (p.gov || '').trim();
+        const rcNo = (p.rc_no || '').trim();
+        const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(rNo)}&gov=${encodeURIComponent(gName)}&rc=${encodeURIComponent(rcNo)}`);
         const result = await response.json();
         const fam = result.data || [];
 
