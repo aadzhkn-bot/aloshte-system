@@ -22,19 +22,21 @@ function cleanName(str) {
     return (str || '').replace(/\s+/g, ' ').trim();
 }
 
-function loginWithCode() {
-    const code = document.getElementById('accessCodeInput').value.trim();
-    const idx = appConfig.codes.findIndex(c => c.code === code);
-    if (idx === -1) return showToast("❌ الكود غير صحيح");
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('appScreen').style.display = 'block';
+function openAppDirectly() {
+    const login = document.getElementById('loginScreen');
+    const app = document.getElementById('appScreen');
+    if (login) login.style.display = 'none';
+    if (app) app.style.display = 'block';
     renderGovChips();
     applyGlobalConfig();
 }
 
+function loginWithCode() {
+    openAppDirectly();
+}
+
 function logout() {
-    document.getElementById('appScreen').style.display = 'none';
-    document.getElementById('loginScreen').style.display = 'flex';
+    showToast("تم تعطيل تسجيل الخروج مؤقتاً");
 }
 
 function showSection(s) {
@@ -46,6 +48,7 @@ const govs = ["ALL", "بغداد", "البصرة", "نينوى", "أربيل", "
 
 function renderGovChips() {
     const box = document.getElementById('govChipsContainer');
+    if (!box) return;
     box.innerHTML = '';
     govs.forEach(g => {
         const chip = document.createElement('div');
@@ -94,7 +97,7 @@ async function executeSearch() {
             const name = cleanName(p.full_name || `${p.first_name || ''} ${p.father_name || ''} ${p.grand_name || ''}`);
             const card = document.createElement('div');
             card.className = 'result-card';
-            card.innerHTML = `<strong>${name}</strong><div style="font-size:12px;color:gray;">${p.gov || ''} | البطاقة: ${p.ration_no || ''}</div>`;
+            card.innerHTML = `<strong>${name}</strong><div style="font-size:12px;color:gray;">${p.gov || ''} | مركز: ${p.rc_no || '-'} | البطاقة: ${p.ration_no || ''}</div>`;
             
             const btn = document.createElement('button');
             btn.className = 'btn-details';
@@ -145,7 +148,7 @@ async function openDetails(p) {
     famGrid.innerHTML = '';
 
     try {
-        const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(p.ration_no)}&gov=${encodeURIComponent(p.gov)}`);
+        const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(p.ration_no)}&gov=${encodeURIComponent(p.gov)}&rc=${encodeURIComponent(p.rc_no || '')}`);
         const result = await response.json();
         const fam = result.data || [];
 
@@ -178,4 +181,4 @@ function showToast(m) {
     setTimeout(() => t.style.display = 'none', 2000);
 }
 
-applyGlobalConfig();
+openAppDirectly();
