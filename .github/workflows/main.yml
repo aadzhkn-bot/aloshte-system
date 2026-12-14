@@ -16,7 +16,7 @@ jobs:
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
 
-          mkdir -p build/gen build/obj build/apk/assets android_src
+          mkdir -p build/obj build/apk/assets android_src
           cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
 
           NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
@@ -42,8 +42,7 @@ jobs:
           </manifest>
           EOF
 
-          $BUILD_TOOLS/aapt package -f -m -J build/gen -M android_src/AndroidManifest.xml -I $PLATFORM
-          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/code12/offline/R.java android_src/MainActivity.java
+          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj android_src/MainActivity.java
           $BUILD_TOOLS/d8 --output build/apk build/obj/com/code12/offline/*.class
 
           $BUILD_TOOLS/aapt package -f -M android_src/AndroidManifest.xml -A build/apk/assets -I $PLATFORM -F build/unaligned.apk
