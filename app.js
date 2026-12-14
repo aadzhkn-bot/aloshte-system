@@ -79,7 +79,7 @@ async function executeSearch() {
             const name = cleanName(p.full_name);
             const card = document.createElement('div');
             card.className = 'result-card';
-            card.innerHTML = `<strong>${name}</strong><div style="font-size:12px;color:gray;">${p.gov || ''} | مركز: ${p.rc_no || '-'} | البطاقة: ${p.ration_no || ''}</div>`;
+            card.innerHTML = `<strong>${name}</strong><div style="font-size:12px;color:#555;margin-top:4px;">${p.gov || ''} | تولد: <b>${p.birth_year || '-'}</b> | البطاقة: ${p.ration_no || ''}</div>`;
             const btn = document.createElement('button');
             btn.className = 'btn-details';
             btn.innerText = 'التفاصيل والعائلة ⬅';
