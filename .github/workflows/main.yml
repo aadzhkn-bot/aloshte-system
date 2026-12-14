@@ -16,8 +16,29 @@ jobs:
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
 
-          mkdir -p build/gen build/obj build/apk/assets
+          mkdir -p build/gen build/obj build/apk/assets android_src
           cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
+
+          cat << 'EOF' > android_src/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com"
+              package="com.code12.offline"
+              android:versionCode="1"
+              android:versionName="1.0">
+              <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33" />
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+              <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+              <application android:label="منظومة الوشتي" android:usesCleartextTraffic="true" android:requestLegacyExternalStorage="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
 
           $BUILD_TOOLS/aapt package -f -m -J build/gen -M android_src/AndroidManifest.xml -I $PLATFORM
           javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/code12/offline/R.java android_src/MainActivity.java
