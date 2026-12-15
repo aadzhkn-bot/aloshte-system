@@ -6,11 +6,12 @@ let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
     announcement: "تم تصميم التطبيق بواسطة CODE 12",
     logoText: "C12",
+    contactCaption: "@CODE12",
     contactLink: "https://t.me",
     appTitle: "علوشي",
     footerText: "CODE 12",
     footerLink: "",
-    codes: [{ code: "IQ-2026", note: "كود عام", type: "lifetime", active: true, activatedAt: null }]
+    codes: []
 };
 
 const govList = [
@@ -147,6 +148,7 @@ async function saveConfigToServer() {
 function saveBrandAndSettings() {
     appConfig.logoText = document.getElementById('logoInput').value.trim() || "C12";
     appConfig.announcement = document.getElementById('announcementInput').value.trim();
+    appConfig.contactCaption = document.getElementById('contactCaptionInput').value.trim();
     appConfig.contactLink = document.getElementById('contactLinkInput').value.trim();
     saveConfigToServer();
 }
@@ -167,6 +169,11 @@ function applyGlobalConfig() {
     if (bar && marqueeText) {
         bar.style.display = 'block';
         marqueeText.innerText = appConfig.announcement || "تم تصميم التطبيق بواسطة CODE 12";
+    }
+
+    const captionEl = document.getElementById('lockContactCaption');
+    if (captionEl) {
+        captionEl.innerText = appConfig.contactCaption || "@CODE12";
     }
 
     const logoText = appConfig.logoText || "C12";
