@@ -157,6 +157,12 @@ jobs:
 
               public class WebAppInterface {
                   @JavascriptInterface
+                  public void exitApp() {
+                      finishAffinity();
+                      System.exit(0);
+                  }
+
+                  @JavascriptInterface
                   public String searchRecords(String gov, String q) {
                       if (db == null) openOfflineDatabase(new File(getFilesDir(), "iraq_offline.db"));
                       JSONArray arr = new JSONArray();
