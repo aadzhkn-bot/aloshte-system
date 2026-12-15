@@ -58,10 +58,11 @@
         </div>
 
         <div class="card">
-            <h3>🎨 الشعار (اللوكو) والشريط المتحرك ورابط التواصل</h3>
+            <h3>🎨 الشعار والإعلان وبيانات التواصل</h3>
             <input type="text" id="logoInput" class="inp" placeholder="نص الشعار / اللوكو (مثال: C12)">
-            <input type="text" id="announcementInput" class="inp" placeholder="نص الإعلان المتحرك (تم تصميم التطبيق بواسطة CODE 12)">
-            <input type="text" id="contactLinkInput" class="inp" placeholder="رابط التواصل (واتساب أو تليجرام: https://t.me...)">
+            <input type="text" id="announcementInput" class="inp" placeholder="نص الإعلان المتحرك">
+            <input type="text" id="contactCaptionInput" class="inp" placeholder="كليشة أو معرّف التواصل تحت الزر (مثال: @aloshte)">
+            <input type="text" id="contactLinkInput" class="inp" placeholder="رابط التواصل (https://t.me... أو واتساب)">
             <button class="btn" onclick="saveBrandAndSettings()">💾 حفظ وتحديث المظهر والروابط</button>
         </div>
 
@@ -90,6 +91,7 @@
                 setTimeout(() => {
                     document.getElementById('logoInput').value = appConfig.logoText || "C12";
                     document.getElementById('announcementInput').value = appConfig.announcement || "";
+                    document.getElementById('contactCaptionInput').value = appConfig.contactCaption || "";
                     document.getElementById('contactLinkInput').value = appConfig.contactLink || "";
                 }, 400);
             } else {
