@@ -190,7 +190,6 @@ function backToResults() {
     document.getElementById('detailsView').style.display = 'none';
     document.getElementById('resultsView').style.display = 'flex';
 }
-
 async function executeSearch() {
     const q = document.getElementById('searchQuery').value.trim();
     const countEl = document.getElementById('resultsCount');
@@ -319,3 +318,35 @@ async function openDetails(p, cachedFam = []) {
                 👩 اسم الأم: <strong>${mMother}</strong>
             </div>
             <div style="font-size:12px; color:#64748b; margin-top:4px;">
+                العمل: <b>${m.job || '-'}</b> | الحالة: <b>${m.status || '-'}</b> | التسلسل: <b>${m.seq_no || '-'}</b>
+            </div>
+            <div class="member-actions">
+                <button class="btn-copy" onclick="copyMember(\`${shareText}\`)">📋 نسخ البطاقة</button>
+                <button class="btn-share" onclick="shareMember(\`${shareText}\`)">📤 مشاركة</button>
+            </div>
+        `;
+        famGrid.appendChild(card);
+    });
+}
+
+function copyMember(text) {
+    navigator.clipboard.writeText(text).then(() => showToast("✅ تم نسخ بطاقة الفرد"));
+}
+
+function shareMember(text) {
+    if (navigator.share) {
+        navigator.share({ title: 'بيانات الفرد', text: text }).catch(() => {});
+    } else {
+        copyMember(text);
+        showToast("✅ تم النسخ للمشاركة");
+    }
+}
+
+function showToast(m) {
+    const t = document.getElementById('toast');
+    t.innerText = m;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2000);
+}
+
+initApp();
