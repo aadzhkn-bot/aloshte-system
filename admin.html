@@ -3,79 +3,99 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة إدارة CODE 12</title>
-    <link rel="manifest" href="./admin-manifest.json">
-    <link rel="stylesheet" href="./style.css">
+    <title>لوحة إدارة - C12</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        body { margin: 0; background: #f1f5f9; color: #0f172a; padding: 14px; }
+        .login-wrap {
+            max-width: 380px; margin: 60px auto; background: #fff; padding: 26px 20px;
+            border-radius: 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); text-align: center;
+        }
+        .inp {
+            width: 100%; padding: 11px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px;
+            font-size: 15px; font-weight: 700; margin-bottom: 10px; outline: none; text-align: center;
+        }
+        .inp:focus { border-color: #1e3a8a; }
+        .btn {
+            width: 100%; background: #1e3a8a; color: #fff; border: none; padding: 11px;
+            border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer;
+        }
+        .card {
+            max-width: 500px; margin: 0 auto 12px; background: #fff; padding: 15px;
+            border-radius: 18px; box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+        }
+        h3 { margin: 0 0 10px; font-size: 16px; color: #0f172a; }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .btn-red { background: #dc2626; }
+        .btn-green { background: #16a34a; }
+        #toast {
+            display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #0f172a; color: #fff; padding: 8px 18px; border-radius: 50px; font-size: 13px; z-index: 9999;
+        }
+    </style>
 </head>
 <body>
-    <div id="loginScreen">
-        <div class="login-card">
-            <h2 style="color:var(--primary); margin-bottom:15px;">🔐 دخول المطور</h2>
-            <input type="text" id="adminUser" class="form-control" placeholder="اسم المستخدم">
-            <input type="password" id="adminPass" class="form-control" placeholder="كلمة المرور">
-            <button type="button" class="btn-main" id="btnAdminEnter">دخول لوحة التحكم</button>
-
-            <div style="margin-top:18px; padding-top:15px; border-top:1px dashed var(--border);">
-                <button type="button" id="btnAdminInstall" style="width:100%; padding:12px; background:#16a34a; color:white; border:none; border-radius:10px; font-weight:bold; font-size:15px; cursor:pointer;">
-                    📲 تثبيت تطبيق الإدارة
-                </button>
-            </div>
-        </div>
+    <div id="loginBox" class="login-wrap">
+        <h2 style="margin:0 0 16px; color:#1e3a8a;">🔐 دخول المطور</h2>
+        <input type="password" id="adminPassInput" class="inp" placeholder="أدخل كلمة المرور (112233)" onkeypress="if(event.key==='Enter') checkAdminLogin()">
+        <button id="btnAdminEnter" class="btn" onclick="checkAdminLogin()">دخول لوحة التحكم</button>
+        <p id="loginErr" style="color:#dc2626; font-size:13px; font-weight:700; margin-top:8px;"></p>
     </div>
-    <div id="appScreen">
-        <div class="topbar">
-            <strong>⚙️ لوحة تحكم المطور</strong>
-            <button type="button" class="nav-btn" onclick="location.reload()">خروج</button>
+
+    <div id="adminPanel" style="display:none;">
+        <div class="card" style="background:#0f172a; color:#fff; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:800; font-size:17px;">⚙️ لوحة تحكم المطور</span>
+            <button onclick="location.reload()" style="background:#334155; color:#fff; border:none; padding:5px 14px; border-radius:8px; font-weight:700;">خروج</button>
         </div>
 
-        <div class="container">
-            <div class="admin-box">
-                <h4>🚨 حالة التطبيق (إيقاف/تشغيل شامل)</h4>
-                <div style="margin-top:10px; display:flex; gap:8px;">
-                    <button type="button" class="btn-danger" onclick="setGlobalAppPower(false)">⛔ إيقاف التطبيق</button>
-                    <button type="button" class="btn-success" onclick="setGlobalAppPower(true)">✅ تشغيل التطبيق</button>
-                </div>
-            </div>
-            <div class="admin-box">
-                <h4>📢 شريط الإعلان العلوي</h4>
-                <input type="text" id="announcementInput" class="form-control" placeholder="اكتب الإعلان...">
-                <button type="button" class="btn-main" onclick="updateGlobalAnnouncement()">تحديث الإعلان</button>
-            </div>
-            <div class="admin-box">
-                <h4>🔑 توليد وإدارة الأكواد</h4>
-                <input type="text" id="newCodeNote" class="form-control" placeholder="اسم المستلم...">
-                <select id="newCodeDuration" class="form-control">
-                    <option value="daily">يومي</option><option value="weekly">أسبوعي</option>
-                    <option value="monthly">شهري</option><option value="yearly">سنوي</option><option value="lifetime">دائمي</option>
-                </select>
-                <button type="button" class="btn-main" onclick="generateNewCode()">+ توليد كود</button>
-                <div id="codesList" style="margin-top:12px;"></div>
+        <div class="card">
+            <h3>🚨 حالة التطبيق (إيقاف / تشغيل شامل)</h3>
+            <div class="row-2">
+                <button class="btn btn-red" onclick="setGlobalAppPower(false)">⛔ إيقاف التطبيق</button>
+                <button class="btn btn-green" onclick="setGlobalAppPower(true)">✅ تشغيل التطبيق</button>
             </div>
         </div>
+
+        <div class="card">
+            <h3>🎨 الشعار (اللوكو) والشريط المتحرك ورابط التواصل</h3>
+            <input type="text" id="logoInput" class="inp" placeholder="نص الشعار / اللوكو (مثال: C12)">
+            <input type="text" id="announcementInput" class="inp" placeholder="نص الإعلان المتحرك (تم تصميم التطبيق بواسطة CODE 12)">
+            <input type="text" id="contactLinkInput" class="inp" placeholder="رابط التواصل (واتساب أو تليجرام: https://t.me...)">
+            <button class="btn" onclick="saveBrandAndSettings()">💾 حفظ وتحديث المظهر والروابط</button>
+        </div>
+
+        <div class="card">
+            <h3>🔑 توليد وإدارة الأكواد</h3>
+            <input type="text" id="newCodeNote" class="inp" placeholder="اسم المستلم...">
+            <select id="newCodeDuration" class="inp">
+                <option value="daily">يومي</option>
+                <option value="monthly">شهري</option>
+                <option value="yearly">سنوي</option>
+                <option value="lifetime">مدى الحياة</option>
+            </select>
+            <button class="btn" onclick="generateNewCode()">+ توليد كود جديد</button>
+            <div id="codesList" style="margin-top:12px;"></div>
+        </div>
     </div>
+
     <div id="toast"></div>
     <script src="./app.js"></script>
     <script>
-        document.getElementById('btnAdminEnter').onclick = function() {
-            const u = document.getElementById('adminUser').value.trim();
-            const p = document.getElementById('adminPass').value.trim();
-            if (u === 'admin' && p === '1234') {
-                isAdminLoggedIn = true;
-                document.getElementById('loginScreen').style.display = 'none';
-                document.getElementById('appScreen').style.display = 'block';
-                if (typeof appConfig !== 'undefined') {
-                    document.getElementById('announcementInput').value = appConfig.announcement || '';
-                    if (typeof renderCodesList === 'function') renderCodesList();
-                }
+        function checkAdminLogin() {
+            const pass = document.getElementById('adminPassInput').value.trim();
+            if (pass === "112233") {
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                setTimeout(() => {
+                    document.getElementById('logoInput').value = appConfig.logoText || "C12";
+                    document.getElementById('announcementInput').value = appConfig.announcement || "";
+                    document.getElementById('contactLinkInput').value = appConfig.contactLink || "";
+                }, 400);
             } else {
-                alert("❌ اسم المستخدم أو كلمة المرور غير صحيحة");
+                document.getElementById('loginErr').innerText = "❌ كلمة المرور غير صحيحة";
             }
-        };
-
-        document.getElementById('btnAdminInstall').onclick = function() {
-            if (typeof triggerAppInstall === 'function') triggerAppInstall();
-            else alert("اضغط النقاط الثلاث (⋮) بالأعلى ثم اختر (تثبيت التطبيق)");
-        };
+        }
     </script>
 </body>
 </html>
