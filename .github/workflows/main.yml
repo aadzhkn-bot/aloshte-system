@@ -12,6 +12,7 @@ jobs:
           java-version: '17'
       - name: Compile and Package APK
         run: |
+          sudo apt-get update && sudo apt-get install -y python3-pil
           SDK=/usr/local/lib/android/sdk
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
@@ -20,18 +21,18 @@ jobs:
           cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
 
           python3 -c "
-          from PIL import Image, ImageDraw
-          img = Image.new('RGBA', (512, 512), (26, 102, 255, 255))
+          from PIL import Image, ImageDraw, ImageFont
+          img = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
           d = ImageDraw.Draw(img)
-          d.rounded_rectangle([20, 20, 492, 492], radius=110, fill=(15, 23, 42, 255), outline=(56, 189, 248, 255), width=16)
+          d.rounded_rectangle([16, 16, 496, 496], radius=115, fill=(15, 23, 42, 255), outline=(56, 189, 248, 255), width=18)
+          try:
+              font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 175)
+          except:
+              font = ImageFont.load_default()
+          bbox = d.textbbox((0, 0), 'C12', font=font)
+          w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+          d.text(((512 - w) / 2, (512 - h) / 2 - 20), 'C12', fill=(56, 189, 248, 255), font=font)
           img.save('build/res/mipmap-xxxhdpi/ic_launcher.png')
-          " 2>/dev/null || python3 -c "
-          import zlib, struct
-          w, h = 192, 192
-          raw = b''.join(b'\x00' + (b'\x1a\x66\xff\xff' * w) for _ in range(h))
-          def chunk(t, d): return struct.pack('!I', len(d)) + t + d + struct.pack('!I', zlib.crc32(t + d) & 0xffffffff)
-          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('!IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
-          open('build/res/mipmap-xxxhdpi/ic_launcher.png', 'wb').write(png)
           "
 
           NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
