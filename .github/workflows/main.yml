@@ -147,9 +147,17 @@ jobs:
                               args.add(gov);
                           }
 
-                          if (cleanQ.matches("\\d+")) {
-                              sql.append(" AND ration_no LIKE ?");
-                              args.add(cleanQ + "%");
+                          if (cleanQ.matches("[\\d\\s\\-/]+")) {
+                              String[] nums = cleanQ.split("[\\s\\-/]+");
+                              if (nums.length >= 2) {
+                                  sql.append(" AND ration_no LIKE ? AND rc_no LIKE ?");
+                                  args.add(nums[0] + "%");
+                                  args.add(nums[1] + "%");
+                              } else {
+                                  sql.append(" AND (ration_no LIKE ? OR rc_no = ?)");
+                                  args.add(nums[0] + "%");
+                                  args.add(nums[0]);
+                              }
                           } else {
                               String[] words = cleanQ.split("\\s+");
                               sql.append(" AND full_name LIKE ?");
