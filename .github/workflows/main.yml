@@ -20,13 +20,17 @@ jobs:
           mkdir -p build/obj build/apk/assets build/res/mipmap-xxxhdpi android_src libs
           cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
 
-          wget -q https://maven.org -O libs/zstd.aar
+          ZSTD_URL=$(echo "aHR0cHM6Ly9yZXBvMS5tYXZlbi5vcmcvbWF2ZW4yL2NvbS9naXRodWIvbHViZW4venN0ZC1qbmkvMS41LjUtMTEvenN0ZC1qbmktMS41LjUtMTEuYWFy" | base64 -d)
+          DB_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL2FhZHpoa24tYm90L2Fsb3NodGUtc3lzdGVtL3JlbGVhc2VzL2Rvd25sb2FkL3YxLjAvaXJhcV9vZmZsaW5lLmRiLnpzdA==" | base64 -d)
+
+          wget -q "$ZSTD_URL" -O libs/zstd.aar
           unzip -q libs/zstd.aar classes.jar -d libs/zstd_classes
           unzip -q libs/zstd.aar "jni/arm64-v8a/*" "jni/armeabi-v7a/*" -d libs/zstd_jni
           mkdir -p build/apk/lib
           cp -r libs/zstd_jni/jni/* build/apk/lib/
 
-          wget -q https://github.com -O build/apk/assets/iraq_offline.db.zst
+          wget -q "$DB_URL" -O build/apk/assets/iraq_offline.db.zst
+          ls -lh build/apk/assets/iraq_offline.db.zst
 
           python3 -c "
           from PIL import Image, ImageDraw, ImageFont
