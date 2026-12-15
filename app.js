@@ -4,8 +4,9 @@ let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0'
 
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
-    announcement: "📢 أهلاً بكم في منظومة الاستعلام الموحد للمحافظات الـ 19",
+    announcement: "تم تصميم التطبيق بواسطة CODE 12",
     logoText: "C12",
+    contactLink: "https://t.me",
     appTitle: "علوشي",
     footerText: "CODE 12",
     footerLink: "",
@@ -24,6 +25,19 @@ const govList = [
 
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
 
+function exitApplication() {
+    if (typeof AndroidDB !== "undefined" && typeof AndroidDB.exitApp === "function") {
+        AndroidDB.exitApp();
+    } else {
+        window.close();
+    }
+}
+
+function openSupportLink() {
+    const link = appConfig.contactLink || "https://t.me";
+    window.open(link, '_blank');
+}
+
 function initApp() {
     const isAdminPage = !!document.getElementById('btnAdminEnter');
     if (isAdminPage) {
@@ -36,7 +50,7 @@ function initApp() {
     syncConfigFromServer();
     const netText = document.getElementById('netText');
     if (netText) {
-        netText.innerText = typeof AndroidDB !== "undefined" ? "● أوفلاين (قاعدة شاملة)" : "● متصل أونلاين";
+        netText.innerText = typeof AndroidDB !== "undefined" ? "● أوفلاين (شامل)" : "● أونلاين";
     }
 }
 
@@ -130,6 +144,13 @@ async function saveConfigToServer() {
     }
 }
 
+function saveBrandAndSettings() {
+    appConfig.logoText = document.getElementById('logoInput').value.trim() || "C12";
+    appConfig.announcement = document.getElementById('announcementInput').value.trim();
+    appConfig.contactLink = document.getElementById('contactLinkInput').value.trim();
+    saveConfigToServer();
+}
+
 function applyGlobalConfig() {
     const isAdminPage = !!document.getElementById('btnAdminEnter');
     const suspendScreen = document.getElementById('appSuspendedScreen');
@@ -142,13 +163,14 @@ function applyGlobalConfig() {
     }
 
     const bar = document.getElementById('globalAnnouncementBar');
-    if (bar) {
-        bar.style.display = appConfig.announcement ? 'block' : 'none';
-        bar.innerText = appConfig.announcement || '';
+    const marqueeText = document.getElementById('marqueeTextContent');
+    if (bar && marqueeText) {
+        bar.style.display = 'block';
+        marqueeText.innerText = appConfig.announcement || "تم تصميم التطبيق بواسطة CODE 12";
     }
 
     const logoText = appConfig.logoText || "C12";
-    ['appLogoBadge', 'resultsLogoBadge', 'detailsLogoBadge', 'lockLogoBadge'].forEach(id => {
+    ['appLogoBadge', 'resultsLogoBadge', 'detailsLogoBadge', 'lockLogoBadge', 'marqueeLogoBadge'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerText = logoText;
     });
@@ -158,20 +180,11 @@ function applyGlobalConfig() {
     if (titleEl && appConfig.appTitle) titleEl.innerText = appConfig.appTitle;
     if (footerEl && appConfig.footerText) {
         footerEl.innerText = appConfig.footerText;
-        if (appConfig.footerLink) {
-            footerEl.onclick = () => window.open(appConfig.footerLink, '_blank');
-        }
     }
 }
 
 function setGlobalAppPower(status) {
     appConfig.isAppRunning = status;
-    saveConfigToServer();
-}
-
-function updateGlobalAnnouncement() {
-    const val = document.getElementById('announcementInput').value.trim();
-    appConfig.announcement = val;
     saveConfigToServer();
 }
 
