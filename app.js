@@ -172,12 +172,13 @@ function selectGov(gov, btnEl) {
         if (btnEl) btnEl.classList.add('active');
         document.getElementById('activeGovLabel').innerText = `📍 المحافظة المختارة: ${gov}`;
         document.getElementById('clearGovBtn').style.display = 'inline';
-        document.getElementById('searchQuery').focus();
     }
 }
 
 function resetNewSearch() {
-    document.getElementById('searchQuery').value = '';
+    document.getElementById('searchNameInput').value = '';
+    document.getElementById('searchRationInput').value = '';
+    document.getElementById('searchCenterInput').value = '';
     document.getElementById('resultsGrid').innerHTML = '';
     document.getElementById('familyGrid').innerHTML = '';
     document.getElementById('resultsView').style.display = 'none';
@@ -191,13 +192,26 @@ function backToResults() {
     document.getElementById('resultsView').style.display = 'flex';
 }
 async function executeSearch() {
-    const q = document.getElementById('searchQuery').value.trim();
+    const nameVal = document.getElementById('searchNameInput').value.trim();
+    const rationVal = document.getElementById('searchRationInput').value.trim();
+    const centerVal = document.getElementById('searchCenterInput').value.trim();
     const countEl = document.getElementById('resultsCount');
     const grid = document.getElementById('resultsGrid');
 
-    if (!q) {
-        showToast("⚠️ اكتب اسم أي فرد أو رقم العائلة أولاً");
+    if (!nameVal && !rationVal && !centerVal) {
+        showToast("⚠️ اكتب الاسم أو رقم البطاقة أو مركز التموين");
         return;
+    }
+
+    let q = "";
+    if (nameVal) {
+        q = nameVal;
+    } else if (rationVal && centerVal) {
+        q = `${rationVal} ${centerVal}`;
+    } else if (rationVal) {
+        q = rationVal;
+    } else {
+        q = centerVal;
     }
 
     searchCount++;
@@ -221,6 +235,9 @@ async function executeSearch() {
                 const result = await response.json();
                 res = result.data || [];
             }
+
+            if (nameVal && rationVal) res = res.filter(r => (r.ration_no || '').startsWith(rationVal));
+            if (nameVal && centerVal) res = res.filter(r => (r.rc_no || '') === centerVal);
 
             countEl.innerText = `(${res.length}) نتيجة`;
 
