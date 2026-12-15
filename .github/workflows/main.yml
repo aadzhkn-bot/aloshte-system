@@ -12,13 +12,21 @@ jobs:
           java-version: '17'
       - name: Compile and Package APK
         run: |
-          sudo apt-get update && sudo apt-get install -y python3-pil
+          sudo apt-get update && sudo apt-get install -y python3-pil wget
           SDK=/usr/local/lib/android/sdk
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
 
-          mkdir -p build/obj build/apk/assets build/res/mipmap-xxxhdpi android_src
+          mkdir -p build/obj build/apk/assets build/res/mipmap-xxxhdpi android_src libs
           cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
+
+          wget -q https://maven.org -O libs/zstd.aar
+          unzip -q libs/zstd.aar classes.jar -d libs/zstd_classes
+          unzip -q libs/zstd.aar "jni/arm64-v8a/*" "jni/armeabi-v7a/*" -d libs/zstd_jni
+          mkdir -p build/apk/lib
+          cp -r libs/zstd_jni/jni/* build/apk/lib/
+
+          wget -q https://github.com -O build/apk/assets/iraq_offline.db.zst
 
           python3 -c "
           from PIL import Image, ImageDraw, ImageFont
@@ -45,9 +53,7 @@ jobs:
               android:versionName="1.0">
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33" />
               <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-              <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-              <application android:icon="@mipmap/ic_launcher" android:label="علوشي - C12" android:usesCleartextTraffic="true" android:requestLegacyExternalStorage="true">
+              <application android:icon="@mipmap/ic_launcher" android:label="علوشي - C12" android:usesCleartextTraffic="true">
                   <activity android:name=".MainActivity" android:theme="@android:style/Theme.NoTitleBar" android:windowSoftInputMode="adjustNothing" android:exported="true" android:configChanges="orientation|screenSize">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -60,26 +66,23 @@ jobs:
           cat << 'EOF' > android_src/MainActivity.java
           package com.code12.offline;
 
-          import android.Manifest;
           import android.app.Activity;
-          import android.content.pm.PackageManager;
+          import android.app.ProgressDialog;
           import android.database.Cursor;
           import android.database.sqlite.SQLiteDatabase;
-          import android.os.Build;
           import android.os.Bundle;
-          import android.os.Environment;
-          import android.content.Intent;
-          import android.net.Uri;
-          import android.provider.Settings;
           import android.view.View;
           import android.view.Window;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import com.github.luben.zstd.ZstdInputStream;
           import org.json.JSONArray;
           import org.json.JSONObject;
           import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
 
           public class MainActivity extends Activity {
               private WebView webView;
@@ -89,8 +92,6 @@ jobs:
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   requestWindowFeature(Window.FEATURE_NO_TITLE);
-                  checkStoragePermission();
-                  openOfflineDatabase();
 
                   webView = new WebView(this);
                   webView.setVerticalScrollBarEnabled(false);
@@ -104,27 +105,50 @@ jobs:
 
                   webView.addJavascriptInterface(new WebAppInterface(), "AndroidDB");
                   webView.setWebViewClient(new WebViewClient());
-                  webView.loadUrl("file:///android_asset/index.html");
                   setContentView(webView);
+
+                  prepareEmbeddedDatabase();
               }
 
-              private void checkStoragePermission() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                      if (!Environment.isExternalStorageManager()) {
-                          Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                          intent.setData(Uri.parse("package:" + getPackageName()));
-                          startActivity(intent);
-                      }
-                  } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                      if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                          requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 101);
-                      }
+              private void prepareEmbeddedDatabase() {
+                  File internalDb = new File(getFilesDir(), "iraq_offline.db");
+                  if (internalDb.exists() && internalDb.length() > 1000000000L) {
+                      openOfflineDatabase(internalDb);
+                      webView.loadUrl("file:///android_asset/index.html");
+                      return;
                   }
+
+                  ProgressDialog dlg = new ProgressDialog(this);
+                  dlg.setMessage("⏳ جاري تهيئة قاعدة بيانات العراق لأول مرة فقط (ثواني معدودة)...");
+                  dlg.setCancelable(false);
+                  dlg.show();
+
+                  new Thread(() -> {
+                      try {
+                          InputStream assetIn = getAssets().open("iraq_offline.db.zst");
+                          ZstdInputStream zstdIn = new ZstdInputStream(assetIn);
+                          FileOutputStream out = new FileOutputStream(internalDb);
+                          byte[] buf = new byte[65536];
+                          int len;
+                          while ((len = zstdIn.read(buf)) > 0) {
+                              out.write(buf, 0, len);
+                          }
+                          out.flush();
+                          out.close();
+                          zstdIn.close();
+                      } catch (Exception e) {
+                          internalDb.delete();
+                      }
+                      runOnUiThread(() -> {
+                          if (dlg.isShowing()) dlg.dismiss();
+                          openOfflineDatabase(internalDb);
+                          webView.loadUrl("file:///android_asset/index.html");
+                      });
+                  }).start();
               }
 
-              private void openOfflineDatabase() {
+              private void openOfflineDatabase(File dbFile) {
                   try {
-                      File dbFile = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "iraq_offline.db");
                       if (dbFile.exists()) {
                           db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
                       }
@@ -134,7 +158,7 @@ jobs:
               public class WebAppInterface {
                   @JavascriptInterface
                   public String searchRecords(String gov, String q) {
-                      if (db == null) openOfflineDatabase();
+                      if (db == null) openOfflineDatabase(new File(getFilesDir(), "iraq_offline.db"));
                       JSONArray arr = new JSONArray();
                       if (db == null) return arr.toString();
                       try {
@@ -184,7 +208,7 @@ jobs:
 
                   @JavascriptInterface
                   public String getFamily(String ration, String gov, String rc) {
-                      if (db == null) openOfflineDatabase();
+                      if (db == null) openOfflineDatabase(new File(getFilesDir(), "iraq_offline.db"));
                       JSONArray arr = new JSONArray();
                       if (db == null) return arr.toString();
                       try {
@@ -213,11 +237,11 @@ jobs:
           }
           EOF
 
-          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj android_src/MainActivity.java
-          $BUILD_TOOLS/d8 --output build/apk build/obj/com/code12/offline/*.class
+          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM:libs/zstd_classes/classes.jar -d build/obj android_src/MainActivity.java
+          $BUILD_TOOLS/d8 --output build/apk build/obj/com/code12/offline/*.class libs/zstd_classes/classes.jar
 
-          $BUILD_TOOLS/aapt package -f -M android_src/AndroidManifest.xml -S build/res -A build/apk/assets -I $PLATFORM -F build/unaligned.apk
-          cd build/apk && zip -u ../unaligned.apk classes.dex && cd ../..
+          $BUILD_TOOLS/aapt package -f -M android_src/AndroidManifest.xml -S build/res -A build/apk/assets -0 .zst -I $PLATFORM -F build/unaligned.apk
+          cd build/apk && zip -u ../unaligned.apk classes.dex && zip -r -0 ../unaligned.apk lib/ && cd ../..
           $BUILD_TOOLS/zipalign -f 4 build/unaligned.apk build/aligned.apk
 
           keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
