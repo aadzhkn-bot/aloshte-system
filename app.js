@@ -1,18 +1,51 @@
 const WORKER_API_URL = "https://workers.dev";
+let selectedGov = "ALL";
 let isAdminLoggedIn = false;
+let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0');
 
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
-    announcement: "📢 أهلاً بكم في منظومة الاستعلام الموحد للمحافظات الـ 18",
+    announcement: "📢 أهلاً بكم في منظومة الاستعلام الموحد للمحافظات الـ 19",
+    logoText: "C12",
+    appTitle: "علوشي",
+    footerText: "CODE 12",
+    footerLink: "",
     codes: [{ code: "IQ-2026", note: "كود عام", type: "lifetime", active: true, activatedAt: null }]
 };
+
+const govList = [
+    "مثنى", "نجف", "نينوى",
+    "ميسان", "اربيل", "دهوك",
+    "ديالى", "كركوك", "سليمانية",
+    "كربلاء", "صلاح الدين", "قادسية",
+    "بابل", "بغداد", "واسط",
+    "بلد", "بصرة", "ذي قار",
+    "الانبار"
+];
+
+function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
+
+function initApp() {
+    const isAdminPage = !!document.getElementById('btnAdminEnter');
+    if (isAdminPage) {
+        syncConfigFromServer();
+        return;
+    }
+    updateChallengeBadge();
+    renderGovButtons();
+    syncConfigFromServer();
+    const netText = document.getElementById('netText');
+    if (netText) {
+        netText.innerText = typeof AndroidDB !== "undefined" ? "● أوفلاين (قاعدة شاملة)" : "● متصل أونلاين";
+    }
+}
 
 async function syncConfigFromServer() {
     try {
         const res = await fetch(`${WORKER_API_URL}/config?t=${Date.now()}`);
         const data = await res.json();
         if (data.success && data.config) {
-            appConfig = data.config;
+            appConfig = { ...appConfig, ...data.config };
             localStorage.setItem('app_global_config', JSON.stringify(appConfig));
         }
     } catch (e) {}
@@ -38,13 +71,11 @@ async function saveConfigToServer() {
 }
 
 function applyGlobalConfig() {
-    const suspendScreen = document.getElementById('appSuspendedScreen');
-    const appScreen = document.getElementById('appScreen');
     const isAdminPage = !!document.getElementById('btnAdminEnter');
+    const suspendScreen = document.getElementById('appSuspendedScreen');
 
     if (!isAdminPage && appConfig.isAppRunning === false) {
         if (suspendScreen) suspendScreen.style.display = 'flex';
-        if (appScreen) appScreen.style.display = 'none';
         return;
     } else if (suspendScreen) {
         suspendScreen.style.display = 'none';
@@ -54,6 +85,18 @@ function applyGlobalConfig() {
     if (bar) {
         bar.style.display = appConfig.announcement ? 'block' : 'none';
         bar.innerText = appConfig.announcement || '';
+    }
+
+    const logoEl = document.getElementById('appLogoBadge');
+    const titleEl = document.getElementById('appMainTitle');
+    const footerEl = document.getElementById('footerBrandText');
+    if (logoEl && appConfig.logoText) logoEl.innerText = appConfig.logoText;
+    if (titleEl && appConfig.appTitle) titleEl.innerText = appConfig.appTitle;
+    if (footerEl && appConfig.footerText) {
+        footerEl.innerText = appConfig.footerText;
+        if (appConfig.footerLink) {
+            footerEl.onclick = () => window.open(appConfig.footerLink, '_blank');
+        }
     }
 }
 
@@ -93,88 +136,56 @@ function renderCodesList() {
         const div = document.createElement('div');
         div.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:6px;font-size:13px;";
         div.innerHTML = `<div><strong>${c.code}</strong> (${c.note}) - <small>${c.type}</small></div>
-                         <div><button onclick="copyText('${c.code}')" style="margin-left:5px;">📋</button>
+                         <div><button onclick="copyMember('${c.code}')" style="margin-left:5px;">📋</button>
                          <button onclick="deleteCode(${idx})" style="color:red;">🗑️</button></div>`;
         list.appendChild(div);
     });
 }
-function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
-
-function openAppDirectly() {
-    const isAdminPage = !!document.getElementById('btnAdminEnter');
-    if (isAdminPage) {
-        syncConfigFromServer();
-        return;
-    }
-
-    const login = document.getElementById('loginScreen');
-    const app = document.getElementById('appScreen');
-    if (login) login.style.display = 'none';
-    if (app) app.style.display = 'block';
-    renderGovChips();
-    syncConfigFromServer();
-    updateNetBadge();
+function updateChallengeBadge() {
+    const b = document.getElementById('searchCounterBadge');
+    if (b) b.innerText = `عمليات البحث: ${searchCount}`;
 }
 
-function updateNetBadge() {
-    const netText = document.getElementById('netText');
-    if (!netText) return;
-    if (typeof AndroidDB !== "undefined") {
-        netText.innerText = "● أوفلاين (قاعدة محلية شاملة)";
-        netText.style.color = "#fde047";
-    } else {
-        netText.innerText = navigator.onLine ? "● متصل" : "● غير متصل";
-    }
-}
-
-function loginWithCode() {
-    const input = document.getElementById('accessCodeInput').value.trim();
-    const found = (appConfig.codes || []).find(c => c.code === input && c.active);
-    if (found || input === "IQ-2026") {
-        localStorage.setItem('user_activated', 'true');
-        openAppDirectly();
-    } else {
-        showToast("❌ كود التفعيل غير صحيح أو موقوف");
-    }
-}
-
-function logout() { showToast("تم تعطيل تسجيل الخروج مؤقتاً"); }
-function showSection(s) {
-    document.getElementById('searchSection').style.display = s === 'search' ? 'block' : 'none';
-    document.getElementById('detailsView').style.display = 'none';
-}
-
-const govs = ["ALL", "بغداد", "البصرة", "نينوى", "أربيل", "النجف", "كربلاء", "السليمانية", "دهوك", "كركوك", "الأنبار", "ديالى", "بابل", "واسط", "صلاح الدين", "ذي قار", "القادسية", "ميسان", "المثنى"];
-
-function renderGovChips() {
+function renderGovButtons() {
     const box = document.getElementById('govChipsContainer');
     if (!box) return;
     box.innerHTML = '';
-    govs.forEach(g => {
-        const chip = document.createElement('div');
-        chip.className = 'gov-chip' + (g === 'ALL' ? ' active' : '');
-        chip.innerText = g === 'ALL' ? 'الكل (18)' : g;
-        chip.onclick = () => {
-            document.querySelectorAll('.gov-chip').forEach(x => x.classList.remove('active'));
-            chip.classList.add('active');
-            document.getElementById('govSelect').value = g;
-            if (document.getElementById('searchQuery').value.trim()) executeSearch();
-        };
-        box.appendChild(chip);
+    govList.forEach((g, idx) => {
+        const btn = document.createElement('div');
+        btn.className = 'gov-chip' + (idx === govList.length - 1 ? ' full-span' : '');
+        btn.innerText = g;
+        btn.onclick = () => selectGov(g, btn);
+        box.appendChild(btn);
     });
 }
 
+function selectGov(gov, btnEl) {
+    selectedGov = gov;
+    document.querySelectorAll('.gov-chip').forEach(b => b.classList.remove('active'));
+    if (gov === 'ALL') {
+        document.getElementById('activeGovLabel').innerText = '🌍 بحث عام في كافة المحافظات (أي فرد)';
+        document.getElementById('clearGovBtn').style.display = 'none';
+    } else {
+        if (btnEl) btnEl.classList.add('active');
+        document.getElementById('activeGovLabel').innerText = `📍 المحافظة المختارة: ${gov}`;
+        document.getElementById('clearGovBtn').style.display = 'inline';
+        document.getElementById('searchQuery').focus();
+    }
+}
+
 async function executeSearch() {
-    const gov = document.getElementById('govSelect').value;
     const q = document.getElementById('searchQuery').value.trim();
     const countEl = document.getElementById('resultsCount');
     const grid = document.getElementById('resultsGrid');
 
     if (!q) {
-        countEl.innerText = "اكتب اسماً أو رقم بطاقة للبحث";
-        grid.innerHTML = '';
+        showToast("⚠️ اكتب اسم أي فرد أو رقم العائلة أولاً");
         return;
     }
+
+    searchCount++;
+    localStorage.setItem('search_challenge_count', searchCount);
+    updateChallengeBadge();
 
     countEl.innerText = "جاري البحث...";
     grid.innerHTML = '';
@@ -182,99 +193,133 @@ async function executeSearch() {
     try {
         let res = [];
         if (typeof AndroidDB !== "undefined") {
-            const raw = AndroidDB.searchRecords(gov, q);
-            res = JSON.parse(raw || "[]");
+            res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
         } else {
-            const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(gov)}&q=${encodeURIComponent(q)}`);
+            const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(selectedGov)}&q=${encodeURIComponent(q)}`);
             const result = await response.json();
-            if (!result.success) { countEl.innerText = "خطأ في الاتصال"; return showToast("❌ " + result.error); }
             res = result.data || [];
         }
 
-        countEl.innerText = "النتائج: " + res.length;
+        countEl.innerText = `تم العثور على (${res.length}) نتيجة`;
 
         res.forEach(p => {
             const name = cleanName(p.full_name);
+            const mother = cleanName(p.mother_full) || '-';
+            let famMembers = [];
+            if (typeof AndroidDB !== "undefined") {
+                famMembers = JSON.parse(AndroidDB.getFamily(p.ration_no || '', p.gov || '', p.rc_no || '') || "[]");
+            }
+            const famCount = famMembers.length > 0 ? famMembers.length : '-';
+
             const card = document.createElement('div');
             card.className = 'result-card';
-            card.innerHTML = `<strong>${name}</strong><div style="font-size:12px;color:#555;margin-top:4px;">${p.gov || ''} | تولد: <b>${p.birth_year || '-'}</b> | البطاقة: ${p.ration_no || ''}</div>`;
+            card.innerHTML = `
+                <div class="res-top">
+                    <span class="res-name">${name}</span>
+                    <span class="res-gov">${p.gov || '-'}</span>
+                </div>
+                <div class="res-meta">
+                    <div><span>المواليد:</span> <strong>${p.birth_year || '-'}</strong></div>
+                    <div><span>اسم الأم:</span> <strong>${mother}</strong></div>
+                    <div><span>رقم العائلة:</span> <strong>${p.ration_no || '-'}</strong></div>
+                    <div><span>مركز التموين:</span> <strong>${p.rc_no || '-'}</strong></div>
+                    <div><span>عدد الأفراد:</span> <strong>${famCount}</strong></div>
+                    <div><span>المحلة/الزقاق/الدار:</span> <strong>${p.mahalla || '-'}/${p.zuqaq || '-'}/${p.dar || '-'}</strong></div>
+                </div>
+            `;
             const btn = document.createElement('button');
             btn.className = 'btn-details';
-            btn.innerText = 'التفاصيل والعائلة ⬅';
-            btn.onclick = () => openDetails(p);
+            btn.innerText = `📋 التفاصيل وبطاقات العائلة (${famCount})`;
+            btn.onclick = () => openDetails(p, famMembers);
             card.appendChild(btn);
             grid.appendChild(card);
         });
     } catch (err) {
-        countEl.innerText = "تعذر البحث في القاعدة";
-        showToast("❌ تأكد من وجود ملف القاعدة أو الإنترنت");
+        countEl.innerText = "تعذر البحث، تأكد من قاعدة البيانات";
     }
 }
 
-async function openDetails(p) {
+async function openDetails(p, cachedFam = []) {
     document.getElementById('searchSection').style.display = 'none';
     document.getElementById('detailsView').style.display = 'block';
-    
-    const full = cleanName(p.full_name);
-    document.getElementById('detFullName').innerText = full;
-    document.getElementById('detSubInfo').innerText = `${p.gov || ''} | البطاقة: ${p.ration_no || ''}`;
-    
-    const fields = [
-        ["الاسم الكامل", full],
-        ["البطاقة التموينية", p.ration_no || '-'],
-        ["مركز التموين", p.rc_no || '-'],
-        ["المحافظة", p.gov || '-'],
-        ["الموقع", p.location || '-'],
-        ["العنوان", `م ${p.mahalla || '-'} / ز ${p.zuqaq || '-'} / د ${p.dar || '-'}`],
-        ["المواليد", p.birth_year || '-'],
-        ["اسم الأم", cleanName(p.mother_full) || '-'],
-        ["العمل / الحالة", `${p.job || '-'} | ${p.status || '-'}`]
-    ];
 
-    const fGrid = document.getElementById('allFieldsGrid');
-    fGrid.innerHTML = '';
-    fields.forEach(([k, v]) => {
-        const d = document.createElement('div');
-        d.className = 'field-card';
-        d.innerHTML = `<div><small style="color:gray;">${k}</small><br><strong>${v}</strong></div><button class="copy-btn" onclick="copyText('${v}')">📋</button>`;
-        fGrid.appendChild(d);
-    });
-
-    const famHeader = document.getElementById('familyHeader');
-    const famGrid = document.getElementById('familyGrid');
-    famHeader.innerText = 'جاري جلب أفراد العائلة...';
-    famGrid.innerHTML = '';
-
-    try {
-        const rNo = (p.ration_no || '').trim();
-        const gName = (p.gov || '').trim();
-        const rcNo = (p.rc_no || '').trim();
-        let fam = [];
-
+    let fam = cachedFam;
+    if (!fam || fam.length === 0) {
         if (typeof AndroidDB !== "undefined") {
-            const rawFam = AndroidDB.getFamily(rNo, gName, rcNo);
-            fam = JSON.parse(rawFam || "[]");
+            fam = JSON.parse(AndroidDB.getFamily(p.ration_no || '', p.gov || '', p.rc_no || '') || "[]");
         } else {
-            const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(rNo)}&gov=${encodeURIComponent(gName)}&rc=${encodeURIComponent(rcNo)}`);
+            const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(p.ration_no || '')}&gov=${encodeURIComponent(p.gov || '')}&rc=${encodeURIComponent(p.rc_no || '')}`);
             const result = await response.json();
             fam = result.data || [];
         }
+    }
 
-        famHeader.innerText = `أفراد العائلة (${fam.length})`;
-        fam.forEach(m => {
-            const mName = cleanName(m.full_name);
-            const d = document.createElement('div');
-            d.className = 'family-card';
-            d.innerHTML = `<strong>${mName}</strong> <button class="copy-btn" onclick="copyText('${mName}')">📋</button><br><small>تولد: ${m.birth_year || '-'} | تسلسل: ${m.seq_no || '-'}</small>`;
-            famGrid.appendChild(d);
-        });
-    } catch (err) {
-        famHeader.innerText = 'تعذر تحميل أفراد العائلة';
+    document.getElementById('familySummaryCard').innerHTML = `
+        <div class="res-top">
+            <span class="res-name">عائلة: ${cleanName(p.full_name)}</span>
+            <span class="res-gov">${p.gov || '-'}</span>
+        </div>
+        <div class="res-meta" style="margin-bottom:0;">
+            <div><span>رقم العائلة:</span> <strong>${p.ration_no || '-'}</strong></div>
+            <div><span>مركز التموين:</span> <strong>${p.rc_no || '-'}</strong></div>
+            <div><span>عدد الأفراد:</span> <strong>${fam.length}</strong></div>
+            <div><span>العنوان:</span> <strong>م ${p.mahalla || '-'} / ز ${p.zuqaq || '-'} / د ${p.dar || '-'}</strong></div>
+        </div>
+    `;
+
+    const famGrid = document.getElementById('familyGrid');
+    famGrid.innerHTML = '';
+
+    fam.forEach((m, idx) => {
+        const mName = cleanName(m.full_name);
+        const mMother = cleanName(m.mother_full) || '-';
+        const shareText = `الاسم: ${mName}\nاسم الأم: ${mMother}\nالمواليد: ${m.birth_year || '-'}\nالمحافظة: ${m.gov || '-'}\nرقم العائلة: ${m.ration_no || '-'}\nمركز التموين: ${m.rc_no || '-'}\nالعنوان: محلة ${m.mahalla || '-'} / زقاق ${m.zuqaq || '-'} / دار ${m.dar || '-'}`;
+
+        const card = document.createElement('div');
+        card.className = 'member-card';
+        card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="font-size:15px; color:#0f172a;">${idx + 1}. ${mName}</strong>
+                <span style="background:#eff6ff; color:#1a66ff; padding:2px 10px; border-radius:50px; font-size:12px; font-weight:800;">تولد: ${m.birth_year || '-'}</span>
+            </div>
+            <div style="font-size:13px; color:#1e293b; margin-top:6px;">
+                👩 اسم الأم: <strong>${mMother}</strong>
+            </div>
+            <div style="font-size:12px; color:#64748b; margin-top:4px;">
+                العمل: <b>${m.job || '-'}</b> | الحالة: <b>${m.status || '-'}</b> | التسلسل: <b>${m.seq_no || '-'}</b>
+            </div>
+            <div class="member-actions">
+                <button class="btn-copy" onclick="copyMember(\`${shareText}\`)">📋 نسخ البطاقة</button>
+                <button class="btn-share" onclick="shareMember(\`${shareText}\`)">📤 مشاركة</button>
+            </div>
+        `;
+        famGrid.appendChild(card);
+    });
+}
+
+function copyMember(text) {
+    navigator.clipboard.writeText(text).then(() => showToast("✅ تم نسخ بطاقة الفرد"));
+}
+
+function shareMember(text) {
+    if (navigator.share) {
+        navigator.share({ title: 'بيانات الفرد', text: text }).catch(() => {});
+    } else {
+        copyMember(text);
+        showToast("✅ تم النسخ للمشاركة");
     }
 }
 
-function backToSearch() { document.getElementById('detailsView').style.display = 'none'; document.getElementById('searchSection').style.display = 'block'; }
-function copyText(t) { navigator.clipboard.writeText(t).then(() => showToast("✅ تم النسخ: " + t)); }
-function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
+function backToSearch() {
+    document.getElementById('detailsView').style.display = 'none';
+    document.getElementById('searchSection').style.display = 'block';
+}
 
-openAppDirectly();
+function showToast(m) {
+    const t = document.getElementById('toast');
+    t.innerText = m;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2000);
+}
+
+initApp();
