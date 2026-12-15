@@ -138,28 +138,25 @@ jobs:
                       JSONArray arr = new JSONArray();
                       if (db == null) return arr.toString();
                       try {
-                          StringBuilder sql = new StringBuilder();
+                          StringBuilder sql = new StringBuilder("SELECT * FROM records WHERE 1=1");
                           java.util.List<String> args = new java.util.ArrayList<>();
                           String cleanQ = q.trim();
 
+                          if (!gov.equals("ALL")) {
+                              sql.append(" AND gov = ?");
+                              args.add(gov);
+                          }
+
                           if (cleanQ.matches("\\d+")) {
-                              sql.append("SELECT * FROM records WHERE ration_no LIKE ?");
+                              sql.append(" AND ration_no LIKE ?");
                               args.add(cleanQ + "%");
-                              if (!gov.equals("ALL")) {
-                                  sql.append(" AND gov = ?");
-                                  args.add(gov);
-                              }
                           } else {
-                              StringBuilder matchExpr = new StringBuilder();
-                              for (String w : cleanQ.split("\\s+")) {
-                                  if (matchExpr.length() > 0) matchExpr.append(" ");
-                                  matchExpr.append(w.replace("\"", "")).append("*");
-                              }
-                              sql.append("SELECT r.* FROM records r JOIN records_fts f ON r.rowid = f.rowid WHERE records_fts MATCH ?");
-                              args.add(matchExpr.toString());
-                              if (!gov.equals("ALL")) {
-                                  sql.append(" AND r.gov = ?");
-                                  args.add(gov);
+                              String[] words = cleanQ.split("\\s+");
+                              sql.append(" AND full_name LIKE ?");
+                              args.add(words[0] + "%");
+                              for (int i = 1; i < words.length; i++) {
+                                  sql.append(" AND full_name LIKE ?");
+                                  args.add("%" + words[i] + "%");
                               }
                           }
 
