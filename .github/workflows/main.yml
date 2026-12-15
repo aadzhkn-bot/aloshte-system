@@ -115,39 +115,45 @@ jobs:
               }
 
               private void prepareEmbeddedDatabase() {
-                  File internalDb = new File(getFilesDir(), "iraq_offline.db");
+                  final File internalDb = new File(getFilesDir(), "iraq_offline.db");
                   if (internalDb.exists() && internalDb.length() > 1000000000L) {
                       openOfflineDatabase(internalDb);
                       webView.loadUrl("file:///android_asset/index.html");
                       return;
                   }
 
-                  ProgressDialog dlg = new ProgressDialog(this);
+                  final ProgressDialog dlg = new ProgressDialog(this);
                   dlg.setMessage("⏳ جاري تهيئة قاعدة بيانات العراق لأول مرة فقط (ثواني معدودة)...");
                   dlg.setCancelable(false);
                   dlg.show();
 
-                  new Thread(() -> {
-                      try {
-                          InputStream assetIn = getAssets().open("iraq_offline.db.zst");
-                          ZstdInputStream zstdIn = new ZstdInputStream(assetIn);
-                          FileOutputStream out = new FileOutputStream(internalDb);
-                          byte[] buf = new byte[65536];
-                          int len;
-                          while ((len = zstdIn.read(buf)) > 0) {
-                              out.write(buf, 0, len);
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          try {
+                              InputStream assetIn = getAssets().open("iraq_offline.db.zst");
+                              ZstdInputStream zstdIn = new ZstdInputStream(assetIn);
+                              FileOutputStream out = new FileOutputStream(internalDb);
+                              byte[] buf = new byte[65536];
+                              int len;
+                              while ((len = zstdIn.read(buf)) > 0) {
+                                  out.write(buf, 0, len);
+                              }
+                              out.flush();
+                              out.close();
+                              zstdIn.close();
+                          } catch (Exception e) {
+                              internalDb.delete();
                           }
-                          out.flush();
-                          out.close();
-                          zstdIn.close();
-                      } catch (Exception e) {
-                          internalDb.delete();
+                          runOnUiThread(new Runnable() {
+                              @Override
+                              public void run() {
+                                  if (dlg.isShowing()) dlg.dismiss();
+                                  openOfflineDatabase(internalDb);
+                                  webView.loadUrl("file:///android_asset/index.html");
+                              }
+                          });
                       }
-                      runOnUiThread(() -> {
-                          if (dlg.isShowing()) dlg.dismiss();
-                          openOfflineDatabase(internalDb);
-                          webView.loadUrl("file:///android_asset/index.html");
-                      });
                   }).start();
               }
 
