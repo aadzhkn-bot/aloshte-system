@@ -32,6 +32,7 @@ function initApp() {
     }
     updateChallengeBadge();
     renderGovButtons();
+    checkActivationState();
     syncConfigFromServer();
     const netText = document.getElementById('netText');
     if (netText) {
@@ -39,6 +40,65 @@ function initApp() {
     }
 }
 
+function checkActivationState() {
+    const lockScreen = document.getElementById('activationLockScreen');
+    if (!lockScreen) return;
+    const saved = JSON.parse(localStorage.getItem('user_activation_data') || 'null');
+    if (!saved || !saved.code) {
+        lockScreen.style.display = 'flex';
+        return;
+    }
+    if (saved.expiresAt && Date.now() > saved.expiresAt) {
+        localStorage.removeItem('user_activation_data');
+        lockScreen.style.display = 'flex';
+        return;
+    }
+    const found = (appConfig.codes || []).find(c => c.code === saved.code && c.active !== false);
+    if (appConfig.codes && appConfig.codes.length > 0 && !found) {
+        localStorage.removeItem('user_activation_data');
+        lockScreen.style.display = 'flex';
+        return;
+    }
+    lockScreen.style.display = 'none';
+}
+
+async function verifyActivationCode() {
+    const input = document.getElementById('activationCodeInput').value.trim().toUpperCase();
+    const errEl = document.getElementById('activationErrorMsg');
+    if (!input) {
+        errEl.innerText = "⚠️ أدخل كود التفعيل أولاً";
+        return;
+    }
+    errEl.innerText = "⏳ جاري التحقق من الكود...";
+    try {
+        const res = await fetch(`${WORKER_API_URL}/config?t=${Date.now()}`);
+        const data = await res.json();
+        if (data.success && data.config) {
+            appConfig = { ...appConfig, ...data.config };
+            localStorage.setItem('app_global_config', JSON.stringify(appConfig));
+        }
+    } catch (e) {}
+
+    const matched = (appConfig.codes || []).find(c => c.code.toUpperCase() === input && c.active !== false);
+    if (!matched) {
+        errEl.innerText = "❌ كود التفعيل غير صحيح أو موقوف";
+        return;
+    }
+
+    let durationMs = null;
+    if (matched.type === 'daily') durationMs = 24 * 60 * 60 * 1000;
+    else if (matched.type === 'monthly') durationMs = 30 * 24 * 60 * 60 * 1000;
+    else if (matched.type === 'yearly') durationMs = 365 * 24 * 60 * 60 * 1000;
+
+    localStorage.setItem('user_activation_data', JSON.stringify({
+        code: matched.code,
+        expiresAt: durationMs ? (Date.now() + durationMs) : null
+    }));
+
+    errEl.innerText = "";
+    document.getElementById('activationLockScreen').style.display = 'none';
+    showToast("✅ تم تفعيل التطبيق بنجاح");
+}
 async function syncConfigFromServer() {
     try {
         const res = await fetch(`${WORKER_API_URL}/config?t=${Date.now()}`);
@@ -49,6 +109,7 @@ async function syncConfigFromServer() {
         }
     } catch (e) {}
     applyGlobalConfig();
+    checkActivationState();
     if (typeof renderCodesList === 'function') renderCodesList();
 }
 
@@ -87,7 +148,7 @@ function applyGlobalConfig() {
     }
 
     const logoText = appConfig.logoText || "C12";
-    ['appLogoBadge', 'resultsLogoBadge', 'detailsLogoBadge'].forEach(id => {
+    ['appLogoBadge', 'resultsLogoBadge', 'detailsLogoBadge', 'lockLogoBadge'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerText = logoText;
     });
@@ -102,6 +163,7 @@ function applyGlobalConfig() {
         }
     }
 }
+
 function setGlobalAppPower(status) {
     appConfig.isAppRunning = status;
     saveConfigToServer();
@@ -143,7 +205,6 @@ function renderCodesList() {
         list.appendChild(div);
     });
 }
-
 function updateChallengeBadge() {
     const b = document.getElementById('searchCounterBadge');
     if (b) b.innerText = `عمليات البحث: ${searchCount}`;
@@ -191,6 +252,7 @@ function backToResults() {
     document.getElementById('detailsView').style.display = 'none';
     document.getElementById('resultsView').style.display = 'flex';
 }
+
 async function executeSearch() {
     const nameVal = document.getElementById('searchNameInput').value.trim();
     const rationVal = document.getElementById('searchRationInput').value.trim();
@@ -204,15 +266,10 @@ async function executeSearch() {
     }
 
     let q = "";
-    if (nameVal) {
-        q = nameVal;
-    } else if (rationVal && centerVal) {
-        q = `${rationVal} ${centerVal}`;
-    } else if (rationVal) {
-        q = rationVal;
-    } else {
-        q = centerVal;
-    }
+    if (nameVal) q = nameVal;
+    else if (rationVal && centerVal) q = `${rationVal} ${centerVal}`;
+    else if (rationVal) q = rationVal;
+    else q = centerVal;
 
     searchCount++;
     localStorage.setItem('search_challenge_count', searchCount);
@@ -242,7 +299,7 @@ async function executeSearch() {
             countEl.innerText = `(${res.length}) نتيجة`;
 
             if (res.length === 0) {
-                grid.innerHTML = `<div style="text-align:center; padding:30px; color:#64748b; font-weight:800;">لا توجد نتائج مطابقة، اضغط (بحث جديد)</div>`;
+                grid.innerHTML = `<div style="text-align:center; padding:30px; color:#64748b; font-weight:800; font-size:15px;">لا توجد نتائج مطابقة، اضغط (بحث جديد)</div>`;
                 return;
             }
 
@@ -328,13 +385,13 @@ async function openDetails(p, cachedFam = []) {
         card.className = 'member-card';
         card.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:15px; color:#0f172a;">${idx + 1}. ${mName}</strong>
-                <span style="background:#eff6ff; color:#1a66ff; padding:2px 10px; border-radius:50px; font-size:12px; font-weight:800;">تولد: ${m.birth_year || '-'}</span>
+                <strong style="font-size:16.5px; color:#0f172a;">${idx + 1}. ${mName}</strong>
+                <span style="background:#eff6ff; color:#1a66ff; padding:3px 11px; border-radius:50px; font-size:13px; font-weight:800;">تولد: ${m.birth_year || '-'}</span>
             </div>
-            <div style="font-size:13px; color:#1e293b; margin-top:6px;">
+            <div style="font-size:14.5px; color:#1e293b; margin-top:6px;">
                 👩 اسم الأم: <strong>${mMother}</strong>
             </div>
-            <div style="font-size:12px; color:#64748b; margin-top:4px;">
+            <div style="font-size:13px; color:#64748b; margin-top:4px;">
                 العمل: <b>${m.job || '-'}</b> | الحالة: <b>${m.status || '-'}</b> | التسلسل: <b>${m.seq_no || '-'}</b>
             </div>
             <div class="member-actions">
