@@ -49,19 +49,21 @@
         }
         .challenge-badge { background: #22c55e; color: #fff; padding: 1px 9px; border-radius: 50px; font-weight: 800; }
         .search-box-card {
-            background: var(--card); border-radius: 16px; padding: 8px 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 6px; flex-shrink: 0;
+            background: var(--card); border-radius: 18px; padding: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-bottom: 6px; flex-shrink: 0;
         }
-        .selected-label { font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 4px; display: flex; justify-content: space-between; }
-        .search-row { display: flex; gap: 6px; }
-        .search-row input {
-            flex: 1; padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 50px;
-            font-size: 13px; outline: none; font-weight: 700; min-width: 0;
+        .selected-label { font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 6px; display: flex; justify-content: space-between; }
+        .input-group-col { display: flex; flex-direction: column; gap: 6px; }
+        .input-pair-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .search-input {
+            width: 100%; padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 50px;
+            font-size: 12.5px; outline: none; font-weight: 700; background: #f8fafc; transition: 0.2s;
         }
-        .search-row input:focus { border-color: var(--primary); }
-        .btn-ok {
-            background: var(--primary); color: #fff; border: none; padding: 0 18px;
-            border-radius: 50px; font-size: 13px; font-weight: 800; cursor: pointer;
+        .search-input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(26,102,255,0.1); }
+        .btn-ok-full {
+            width: 100%; background: linear-gradient(135deg, #1a66ff, #0044cc); color: #fff;
+            border: none; padding: 8px; border-radius: 50px; font-size: 14px; font-weight: 800;
+            cursor: pointer; box-shadow: 0 3px 8px rgba(26,102,255,0.25);
         }
         .gov-title { text-align: center; font-size: 13px; font-weight: 800; color: #1e293b; margin: 2px 0 6px; flex-shrink: 0; }
         .gov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; flex-shrink: 0; }
@@ -158,14 +160,18 @@
                         <span id="activeGovLabel">🌍 بحث عام في كافة المحافظات (أي فرد)</span>
                         <span id="clearGovBtn" style="display:none; color:#dc2626; cursor:pointer;" onclick="selectGov('ALL')">إلغاء ✕</span>
                     </div>
-                    <div class="search-row">
-                        <input type="text" id="searchQuery" placeholder="اكتب اسم أي فرد أو رقم العائلة..." onkeypress="if(event.key==='Enter') executeSearch()">
-                        <button class="btn-ok" onclick="executeSearch()">موافق</button>
+                    <div class="input-group-col">
+                        <input type="text" id="searchNameInput" class="search-input" placeholder="👤 اكتب اسم الفرد أو الاسم الثلاثي..." onkeypress="if(event.key==='Enter') executeSearch()">
+                        <div class="input-pair-row">
+                            <input type="number" id="searchRationInput" class="search-input" placeholder="💳 رقم البطاقة التموينية" onkeypress="if(event.key==='Enter') executeSearch()">
+                            <input type="number" id="searchCenterInput" class="search-input" placeholder="🏪 رقم مركز التموين" onkeypress="if(event.key==='Enter') executeSearch()">
+                        </div>
+                        <button class="btn-ok-full" onclick="executeSearch()">🔍 موافق (بحث)</button>
                     </div>
                 </div>
             </div>
             <div>
-                <div class="gov-title">يرجى اختيار المحافظة من ثم كتابة الاسم الثلاثي</div>
+                <div class="gov-title">يرجى اختيار المحافظة أو البحث العام مباشرة</div>
                 <div class="gov-grid" id="govChipsContainer"></div>
             </div>
         </div>
