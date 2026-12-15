@@ -2,84 +2,176 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منظومة الاستعلام الموحد</title>
-    <link rel="manifest" href="./manifest.json">
-    <link rel="stylesheet" href="./style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>علوشي - منظومة الاستعلام الموحد</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root { --primary: #1a66ff; --bg: #f4f7fb; --card: #ffffff; --text: #0f172a; --muted: #64748b; }
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 30px; }
+
+        .topbar {
+            background: var(--primary); color: #fff; padding: 12px 18px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 12px rgba(26,102,255,0.25); position: sticky; top: 0; z-index: 100;
+        }
+        .brand-group { display: flex; align-items: center; gap: 10px; }
+        .c12-logo {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: #38bdf8; border: 2px solid #38bdf8;
+            width: 40px; height: 40px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 15px; letter-spacing: -0.5px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+        }
+        .topbar-title { font-size: 21px; font-weight: 800; display: flex; flex-direction: column; line-height: 1.2; }
+        .net-pill { background: rgba(0,0,0,0.25); font-size: 10px; padding: 2px 8px; border-radius: 50px; color: #fde047; width: fit-content; }
+
+        #globalAnnouncementBar {
+            background: linear-gradient(90deg, #f97316, #ea580c); color: #fff;
+            text-align: center; padding: 8px 12px; font-size: 13px; font-weight: 700;
+        }
+
+        #appSuspendedScreen {
+            display: none; position: fixed; inset: 0; background: #0f172a; color: #fff;
+            z-index: 9999; align-items: center; justify-content: center; text-align: center; padding: 20px;
+        }
+
+        .container { max-width: 550px; margin: 0 auto; padding: 16px; }
+
+        .challenge-bar {
+            background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff;
+            border-radius: 20px; padding: 12px 16px; margin-bottom: 16px;
+            display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+        }
+        .challenge-badge { background: #22c55e; color: #fff; padding: 2px 10px; border-radius: 50px; font-weight: 800; }
+
+        .search-box-card {
+            background: var(--card); border-radius: 24px; padding: 14px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.06); margin-bottom: 18px;
+        }
+        .selected-label { font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .search-row { display: flex; gap: 8px; }
+        .search-row input {
+            flex: 1; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 50px;
+            font-size: 14px; outline: none; font-weight: 700;
+        }
+        .search-row input:focus { border-color: var(--primary); }
+        .btn-ok {
+            background: var(--primary); color: #fff; border: none; padding: 0 22px;
+            border-radius: 50px; font-size: 15px; font-weight: 800; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(26,102,255,0.3);
+        }
+        .btn-ok:active { transform: scale(0.95); }
+
+        .gov-title { text-align: center; font-size: 15px; font-weight: 800; color: #1e293b; margin-bottom: 12px; }
+        .gov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .gov-chip {
+            background: var(--primary); color: #fff; text-align: center; padding: 12px 6px;
+            border-radius: 50px; font-size: 15px; font-weight: 800; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(26,102,255,0.22); transition: 0.15s;
+        }
+        .gov-chip:active { transform: scale(0.94); }
+        .gov-chip.active { background: #0f172a; box-shadow: 0 4px 12px rgba(15,23,42,0.35); }
+        .gov-chip.full-span { grid-column: span 3; }
+
+        .result-card {
+            background: var(--card); border-radius: 20px; padding: 16px; margin-bottom: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-right: 5px solid var(--primary);
+        }
+        .res-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .res-name { font-size: 16px; font-weight: 800; color: #0f172a; }
+        .res-gov { background: #eff6ff; color: var(--primary); padding: 3px 12px; border-radius: 50px; font-size: 12px; font-weight: 800; }
+        .res-meta {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+            background: #f8fafc; padding: 10px; border-radius: 12px; font-size: 12px; margin-bottom: 12px;
+        }
+        .res-meta div span { color: var(--muted); }
+        .btn-details {
+            width: 100%; background: var(--primary); color: #fff; border: none; padding: 10px;
+            border-radius: 50px; font-weight: 800; font-size: 14px; cursor: pointer;
+        }
+
+        #detailsView { display: none; }
+        .back-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .btn-back { background: #0f172a; color: #fff; border: none; padding: 8px 18px; border-radius: 50px; font-weight: 700; cursor: pointer; }
+        .member-card {
+            background: var(--card); border-radius: 18px; padding: 14px; margin-bottom: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;
+        }
+        .member-actions { display: flex; gap: 8px; margin-top: 10px; }
+        .btn-copy, .btn-share {
+            flex: 1; border: none; padding: 8px; border-radius: 50px; font-size: 13px; font-weight: 800; cursor: pointer;
+        }
+        .btn-copy { background: #eff6ff; color: var(--primary); }
+        .btn-share { background: #dcfce7; color: #16a34a; }
+
+        footer {
+            text-align: center; margin-top: 28px; font-weight: 900; color: #0f172a;
+            font-size: 16px; letter-spacing: 1px; cursor: pointer;
+        }
+        footer span {
+            background: #e2e8f0; padding: 5px 18px; border-radius: 50px;
+            display: inline-block; color: #0f172a;
+        }
+        #toast {
+            display: none; position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
+            background: #0f172a; color: #fff; padding: 10px 22px; border-radius: 50px; font-size: 13px; z-index: 9999;
+        }
+    </style>
 </head>
 <body>
+    <div id="appSuspendedScreen"><div><h2>⛔ تم إيقاف التطبيق من الإدارة</h2><p>يرجى التواصل مع المطور</p></div></div>
     <div id="globalAnnouncementBar">📢 أهلاً بكم في منظومة الاستعلام الموحد</div>
 
-    <div id="appSuspendedScreen">
-        <div class="suspend-card">
-            <h2>⛔ تم إيقاف التطبيق من قبل المطور</h2>
-            <p style="margin:12px 0; font-size:13px; color:#cbd5e1;">يرجى التواصل مع الإدارة لإعادة التشغيل</p>
+    <div class="topbar">
+        <div class="brand-group">
+            <div class="c12-logo" id="appLogoBadge">C12</div>
+            <div class="topbar-title">
+                <span id="appMainTitle">علوشي</span>
+                <span id="netText" class="net-pill">● أوفلاين</span>
+            </div>
         </div>
+        <div style="font-size:20px;">☰</div>
     </div>
 
-    <div id="loginScreen">
-        <div class="login-card">
-            <h2 style="color:var(--primary); margin-bottom:8px;">منظومة الاستعلام الموحد</h2>
-            <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">أدخل كود التفعيل الخاص بك للدخول</p>
-
-            <div id="codeLoginForm">
-                <input type="text" id="accessCodeInput" class="form-control" placeholder="أدخل كود التفعيل هنا...">
-                <button class="btn-main" onclick="loginWithCode()">تفعيل وفتح التطبيق</button>
+    <div class="container">
+        <div id="searchSection">
+            <div class="challenge-bar">
+                <span>🏆 تحدي البحث السريع (19 محافظة)</span>
+                <span id="searchCounterBadge" class="challenge-badge">عمليات البحث: 0</span>
             </div>
 
-            <div id="directInstallBox" style="margin-top:18px; padding-top:15px; border-top:1px dashed var(--border);">
-                <button id="mainInstallBtn" onclick="triggerAppInstall()" style="width:100%; padding:12px; background:#16a34a; color:white; border:none; border-radius:10px; font-weight:bold; font-size:15px; cursor:pointer;">
-                    📲 تثبيت التطبيق على جهازك
-                </button>
-                <div style="font-size:11px; color:var(--muted); margin-top:6px;">يعمل أونلاين وأوفلاين بعد التثبيت</div>
-            </div>
-        </div>
-    </div>
-    <div id="appScreen">
-        <div class="topbar">
-            <div>
-                <strong>الاستعلام الموحد (18)</strong>
-                <div id="netText" style="font-size:11px; color:#86efac;">● متصل</div>
-            </div>
-            <div>
-                <button class="nav-btn active" id="navSearchBtn" onclick="showSection('search')">🔍 البحث</button>
-                <button class="nav-btn" onclick="logout()">خروج</button>
-            </div>
-        </div>
-
-        <div class="container">
-            <div id="searchSection">
-                <div class="search-panel">
-                    <div class="search-row">
-                        <select id="govSelect" class="form-control" onchange="executeSearch()">
-                            <option value="ALL">🌍 كافة المحافظات (18)</option>
-                            <option value="بغداد">بغداد</option><option value="البصرة">البصرة</option><option value="نينوى">نينوى</option>
-                            <option value="أربيل">أربيل</option><option value="النجف">النجف</option><option value="كربلاء">كربلاء</option>
-                            <option value="السليمانية">السليمانية</option><option value="دهوك">دهوك</option><option value="كركوك">كركوك</option>
-                            <option value="الأنبار">الأنبار</option><option value="ديالى">ديالى</option><option value="بابل">بابل</option>
-                            <option value="واسط">واسط</option><option value="صلاح الدين">صلاح الدين</option><option value="ذي قار">ذي قار</option>
-                            <option value="القادسية">القادسية</option><option value="ميسان">ميسان</option><option value="المثنى">المثنى</option>
-                        </select>
-                        <input type="text" id="searchQuery" class="form-control" placeholder="ابحث بالاسم أو رقم البطاقة التموينية...">
-                        <button class="btn-search" onclick="executeSearch()">🔍 بحث / موافق</button>
-                    </div>
-                    <div class="gov-chips" id="govChipsContainer"></div>
+            <div class="search-box-card">
+                <div class="selected-label">
+                    <span id="activeGovLabel">🌍 بحث عام في كافة المحافظات (أي فرد)</span>
+                    <span id="clearGovBtn" style="display:none; color:#dc2626; cursor:pointer;" onclick="selectGov('ALL')">إلغاء التحديد ✕</span>
                 </div>
-                <div id="resultsCount" style="font-size:13px; font-weight:bold;"></div>
-                <div class="results-grid" id="resultsGrid"></div>
+                <div class="search-row">
+                    <input type="text" id="searchQuery" placeholder="اكتب اسم أي فرد أو رقم العائلة..." onkeypress="if(event.key==='Enter') executeSearch()">
+                    <button class="btn-ok" onclick="executeSearch()">موافق</button>
+                </div>
             </div>
 
-            <div id="detailsView">
-                <div class="details-header">
-                    <div><h3 id="detFullName"></h3><small id="detSubInfo"></small></div>
-                    <button class="nav-btn" style="background:white; color:var(--primary);" onclick="backToSearch()">⬅ رجوع</button>
-                </div>
-                <div class="fields-grid" id="allFieldsGrid"></div>
-                <h4 id="familyHeader" style="margin:15px 0 8px; color:var(--primary);"></h4>
-                <div class="family-grid" id="familyGrid"></div>
-            </div>
+            <div class="gov-title">يرجى اختيار المحافظة من ثم كتابة الاسم الثلاثي</div>
+            <div class="gov-grid" id="govChipsContainer"></div>
+
+            <div id="resultsCount" style="font-size:13px; font-weight:800; margin-bottom:10px; color:#1e293b;"></div>
+            <div id="resultsGrid"></div>
         </div>
+
+        <div id="detailsView">
+            <div class="back-bar">
+                <h3 style="margin:0; font-size:17px;">بطاقات أفراد العائلة</h3>
+                <button class="btn-back" onclick="backToSearch()">⬅ رجوع للبحث</button>
+            </div>
+            <div id="familySummaryCard" class="result-card"></div>
+            <div id="familyGrid"></div>
+        </div>
+
+        <footer><span id="footerBrandText">CODE 12</span></footer>
     </div>
+
     <div id="toast"></div>
     <script src="./app.js"></script>
 </body>
