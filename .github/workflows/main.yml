@@ -16,8 +16,23 @@ jobs:
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
 
-          mkdir -p build/obj build/apk/assets android_src
+          mkdir -p build/obj build/apk/assets build/res/mipmap-xxxhdpi android_src
           cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
+
+          python3 -c "
+          from PIL import Image, ImageDraw
+          img = Image.new('RGBA', (512, 512), (26, 102, 255, 255))
+          d = ImageDraw.Draw(img)
+          d.rounded_rectangle([20, 20, 492, 492], radius=110, fill=(15, 23, 42, 255), outline=(56, 189, 248, 255), width=16)
+          img.save('build/res/mipmap-xxxhdpi/ic_launcher.png')
+          " 2>/dev/null || python3 -c "
+          import zlib, struct
+          w, h = 192, 192
+          raw = b''.join(b'\x00' + (b'\x1a\x66\xff\xff' * w) for _ in range(h))
+          def chunk(t, d): return struct.pack('!I', len(d)) + t + d + struct.pack('!I', zlib.crc32(t + d) & 0xffffffff)
+          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('!IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
+          open('build/res/mipmap-xxxhdpi/ic_launcher.png', 'wb').write(png)
+          "
 
           NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
 
@@ -31,7 +46,7 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
               <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-              <application android:label="منظومة الوشتي" android:usesCleartextTraffic="true" android:requestLegacyExternalStorage="true">
+              <application android:icon="@mipmap/ic_launcher" android:label="علوشي - C12" android:usesCleartextTraffic="true" android:requestLegacyExternalStorage="true">
                   <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -41,7 +56,6 @@ jobs:
               </application>
           </manifest>
           EOF
-
           cat << 'EOF' > android_src/MainActivity.java
           package com.code12.offline;
 
@@ -179,7 +193,7 @@ jobs:
           javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj android_src/MainActivity.java
           $BUILD_TOOLS/d8 --output build/apk build/obj/com/code12/offline/*.class
 
-          $BUILD_TOOLS/aapt package -f -M android_src/AndroidManifest.xml -A build/apk/assets -I $PLATFORM -F build/unaligned.apk
+          $BUILD_TOOLS/aapt package -f -M android_src/AndroidManifest.xml -S build/res -A build/apk/assets -I $PLATFORM -F build/unaligned.apk
           cd build/apk && zip -u ../unaligned.apk classes.dex && cd ../..
           $BUILD_TOOLS/zipalign -f 4 build/unaligned.apk build/aligned.apk
 
