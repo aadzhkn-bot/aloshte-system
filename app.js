@@ -1,6 +1,5 @@
 const WORKER_API_URL = "https://workers.dev";
 let selectedGov = "ALL";
-let isAdminLoggedIn = false;
 let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0');
 
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
@@ -87,10 +86,14 @@ function applyGlobalConfig() {
         bar.innerText = appConfig.announcement || '';
     }
 
-    const logoEl = document.getElementById('appLogoBadge');
+    const logoText = appConfig.logoText || "C12";
+    ['appLogoBadge', 'resultsLogoBadge', 'detailsLogoBadge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = logoText;
+    });
+
     const titleEl = document.getElementById('appMainTitle');
     const footerEl = document.getElementById('footerBrandText');
-    if (logoEl && appConfig.logoText) logoEl.innerText = appConfig.logoText;
     if (titleEl && appConfig.appTitle) titleEl.innerText = appConfig.appTitle;
     if (footerEl && appConfig.footerText) {
         footerEl.innerText = appConfig.footerText;
@@ -99,7 +102,6 @@ function applyGlobalConfig() {
         }
     }
 }
-
 function setGlobalAppPower(status) {
     appConfig.isAppRunning = status;
     saveConfigToServer();
@@ -141,6 +143,7 @@ function renderCodesList() {
         list.appendChild(div);
     });
 }
+
 function updateChallengeBadge() {
     const b = document.getElementById('searchCounterBadge');
     if (b) b.innerText = `عمليات البحث: ${searchCount}`;
@@ -173,6 +176,21 @@ function selectGov(gov, btnEl) {
     }
 }
 
+function resetNewSearch() {
+    document.getElementById('searchQuery').value = '';
+    document.getElementById('resultsGrid').innerHTML = '';
+    document.getElementById('familyGrid').innerHTML = '';
+    document.getElementById('resultsView').style.display = 'none';
+    document.getElementById('detailsView').style.display = 'none';
+    document.getElementById('homeView').style.display = 'flex';
+    selectGov('ALL');
+}
+
+function backToResults() {
+    document.getElementById('detailsView').style.display = 'none';
+    document.getElementById('resultsView').style.display = 'flex';
+}
+
 async function executeSearch() {
     const q = document.getElementById('searchQuery').value.trim();
     const countEl = document.getElementById('resultsCount');
@@ -187,61 +205,74 @@ async function executeSearch() {
     localStorage.setItem('search_challenge_count', searchCount);
     updateChallengeBadge();
 
-    countEl.innerText = "جاري البحث...";
+    document.getElementById('homeView').style.display = 'none';
+    document.getElementById('detailsView').style.display = 'none';
+    document.getElementById('resultsView').style.display = 'flex';
+
+    countEl.innerText = "⏳ جاري البحث...";
     grid.innerHTML = '';
 
-    try {
-        let res = [];
-        if (typeof AndroidDB !== "undefined") {
-            res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
-        } else {
-            const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(selectedGov)}&q=${encodeURIComponent(q)}`);
-            const result = await response.json();
-            res = result.data || [];
-        }
-
-        countEl.innerText = `تم العثور على (${res.length}) نتيجة`;
-
-        res.forEach(p => {
-            const name = cleanName(p.full_name);
-            const mother = cleanName(p.mother_full) || '-';
-            let famMembers = [];
+    setTimeout(async () => {
+        try {
+            let res = [];
             if (typeof AndroidDB !== "undefined") {
-                famMembers = JSON.parse(AndroidDB.getFamily(p.ration_no || '', p.gov || '', p.rc_no || '') || "[]");
+                res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
+            } else {
+                const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(selectedGov)}&q=${encodeURIComponent(q)}`);
+                const result = await response.json();
+                res = result.data || [];
             }
-            const famCount = famMembers.length > 0 ? famMembers.length : '-';
 
-            const card = document.createElement('div');
-            card.className = 'result-card';
-            card.innerHTML = `
-                <div class="res-top">
-                    <span class="res-name">${name}</span>
-                    <span class="res-gov">${p.gov || '-'}</span>
-                </div>
-                <div class="res-meta">
-                    <div><span>المواليد:</span> <strong>${p.birth_year || '-'}</strong></div>
-                    <div><span>اسم الأم:</span> <strong>${mother}</strong></div>
-                    <div><span>رقم العائلة:</span> <strong>${p.ration_no || '-'}</strong></div>
-                    <div><span>مركز التموين:</span> <strong>${p.rc_no || '-'}</strong></div>
-                    <div><span>عدد الأفراد:</span> <strong>${famCount}</strong></div>
-                    <div><span>المحلة/الزقاق/الدار:</span> <strong>${p.mahalla || '-'}/${p.zuqaq || '-'}/${p.dar || '-'}</strong></div>
-                </div>
-            `;
-            const btn = document.createElement('button');
-            btn.className = 'btn-details';
-            btn.innerText = `📋 التفاصيل وبطاقات العائلة (${famCount})`;
-            btn.onclick = () => openDetails(p, famMembers);
-            card.appendChild(btn);
-            grid.appendChild(card);
-        });
-    } catch (err) {
-        countEl.innerText = "تعذر البحث، تأكد من قاعدة البيانات";
-    }
+            countEl.innerText = `(${res.length}) نتيجة`;
+
+            if (res.length === 0) {
+                grid.innerHTML = `<div style="text-align:center; padding:30px; color:#64748b; font-weight:800;">لا توجد نتائج مطابقة، اضغط (بحث جديد)</div>`;
+                return;
+            }
+
+            res.forEach(p => {
+                const name = cleanName(p.full_name);
+                const mother = cleanName(p.mother_full) || '-';
+                const centerName = cleanName(p.location) || '-';
+                let famMembers = [];
+                if (typeof AndroidDB !== "undefined") {
+                    famMembers = JSON.parse(AndroidDB.getFamily(p.ration_no || '', p.gov || '', p.rc_no || '') || "[]");
+                }
+                const famCount = famMembers.length > 0 ? famMembers.length : '-';
+
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.innerHTML = `
+                    <div class="res-top">
+                        <span class="res-name">${name}</span>
+                        <span class="res-gov">${p.gov || '-'}</span>
+                    </div>
+                    <div class="res-meta">
+                        <div><span>المواليد:</span> <strong>${p.birth_year || '-'}</strong></div>
+                        <div><span>اسم الأم:</span> <strong>${mother}</strong></div>
+                        <div><span>رقم العائلة:</span> <strong>${p.ration_no || '-'}</strong></div>
+                        <div><span>رقم المركز:</span> <strong>${p.rc_no || '-'}</strong></div>
+                        <div class="full-row"><span>اسم مركز التموين:</span> <strong>${centerName}</strong></div>
+                        <div><span>عدد الأفراد:</span> <strong>${famCount}</strong></div>
+                        <div><span>المحلة/الزقاق/الدار:</span> <strong>${p.mahalla || '-'}/${p.zuqaq || '-'}/${p.dar || '-'}</strong></div>
+                    </div>
+                `;
+                const btn = document.createElement('button');
+                btn.className = 'btn-details';
+                btn.innerText = `📋 عرض التفاصيل وبطاقات العائلة (${famCount})`;
+                btn.onclick = () => openDetails(p, famMembers);
+                card.appendChild(btn);
+                grid.appendChild(card);
+            });
+        } catch (err) {
+            countEl.innerText = "⚠️ تعذر البحث، تأكد من قاعدة البيانات";
+        }
+    }, 50);
 }
 
 async function openDetails(p, cachedFam = []) {
-    document.getElementById('searchSection').style.display = 'none';
-    document.getElementById('detailsView').style.display = 'block';
+    document.getElementById('resultsView').style.display = 'none';
+    document.getElementById('detailsView').style.display = 'flex';
 
     let fam = cachedFam;
     if (!fam || fam.length === 0) {
@@ -254,6 +285,7 @@ async function openDetails(p, cachedFam = []) {
         }
     }
 
+    const centerName = cleanName(p.location) || '-';
     document.getElementById('familySummaryCard').innerHTML = `
         <div class="res-top">
             <span class="res-name">عائلة: ${cleanName(p.full_name)}</span>
@@ -261,7 +293,8 @@ async function openDetails(p, cachedFam = []) {
         </div>
         <div class="res-meta" style="margin-bottom:0;">
             <div><span>رقم العائلة:</span> <strong>${p.ration_no || '-'}</strong></div>
-            <div><span>مركز التموين:</span> <strong>${p.rc_no || '-'}</strong></div>
+            <div><span>رقم المركز:</span> <strong>${p.rc_no || '-'}</strong></div>
+            <div class="full-row"><span>اسم مركز التموين:</span> <strong>${centerName}</strong></div>
             <div><span>عدد الأفراد:</span> <strong>${fam.length}</strong></div>
             <div><span>العنوان:</span> <strong>م ${p.mahalla || '-'} / ز ${p.zuqaq || '-'} / د ${p.dar || '-'}</strong></div>
         </div>
@@ -273,7 +306,7 @@ async function openDetails(p, cachedFam = []) {
     fam.forEach((m, idx) => {
         const mName = cleanName(m.full_name);
         const mMother = cleanName(m.mother_full) || '-';
-        const shareText = `الاسم: ${mName}\nاسم الأم: ${mMother}\nالمواليد: ${m.birth_year || '-'}\nالمحافظة: ${m.gov || '-'}\nرقم العائلة: ${m.ration_no || '-'}\nمركز التموين: ${m.rc_no || '-'}\nالعنوان: محلة ${m.mahalla || '-'} / زقاق ${m.zuqaq || '-'} / دار ${m.dar || '-'}`;
+        const shareText = `الاسم: ${mName}\nاسم الأم: ${mMother}\nالمواليد: ${m.birth_year || '-'}\nالمحافظة: ${m.gov || '-'}\nرقم العائلة: ${m.ration_no || '-'}\nمركز التموين: ${m.rc_no || '-'} (${centerName})\nالعنوان: محلة ${m.mahalla || '-'} / زقاق ${m.zuqaq || '-'} / دار ${m.dar || '-'}`;
 
         const card = document.createElement('div');
         card.className = 'member-card';
@@ -286,40 +319,3 @@ async function openDetails(p, cachedFam = []) {
                 👩 اسم الأم: <strong>${mMother}</strong>
             </div>
             <div style="font-size:12px; color:#64748b; margin-top:4px;">
-                العمل: <b>${m.job || '-'}</b> | الحالة: <b>${m.status || '-'}</b> | التسلسل: <b>${m.seq_no || '-'}</b>
-            </div>
-            <div class="member-actions">
-                <button class="btn-copy" onclick="copyMember(\`${shareText}\`)">📋 نسخ البطاقة</button>
-                <button class="btn-share" onclick="shareMember(\`${shareText}\`)">📤 مشاركة</button>
-            </div>
-        `;
-        famGrid.appendChild(card);
-    });
-}
-
-function copyMember(text) {
-    navigator.clipboard.writeText(text).then(() => showToast("✅ تم نسخ بطاقة الفرد"));
-}
-
-function shareMember(text) {
-    if (navigator.share) {
-        navigator.share({ title: 'بيانات الفرد', text: text }).catch(() => {});
-    } else {
-        copyMember(text);
-        showToast("✅ تم النسخ للمشاركة");
-    }
-}
-
-function backToSearch() {
-    document.getElementById('detailsView').style.display = 'none';
-    document.getElementById('searchSection').style.display = 'block';
-}
-
-function showToast(m) {
-    const t = document.getElementById('toast');
-    t.innerText = m;
-    t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 2000);
-}
-
-initApp();
