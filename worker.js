@@ -31,20 +31,18 @@ export default {
       if (url.pathname === "/checkin" && request.method === "POST") {
         const body = await request.json();
         const row = await env.DB.prepare("SELECT val FROM app_settings WHERE id = 1").first().catch(() => null);
-        if (row) {
-          const cfg = JSON.parse(row.val);
-          let changed = false;
-          (cfg.codes || []).forEach(c => {
-            if (c.code === body.code) {
-              if (!c.deviceId) c.deviceId = body.deviceId;
-              c.deviceName = body.deviceName;
-              c.lastSeen = Date.now();
-              changed = true;
-            }
-          });
-          if (changed) {
-            await env.DB.prepare("INSERT OR REPLACE INTO app_settings (id, val) VALUES (1, ?)").bind(JSON.stringify(cfg)).run();
-          }
+        let cfg = row ? JSON.parse(row.val) : { isAppRunning: true, codes: [] };
+        cfg.codes = cfg.codes || [];
+        let found = cfg.codes.find(c => c.code === body.code);
+        if (!found && body.code) {
+          found = { code: body.code, note: "مفعل مسبقاً", type: "lifetime", active: true };
+          cfg.codes.unshift(found);
+        }
+        if (found) {
+          if (!found.deviceId) found.deviceId = body.deviceId;
+          found.deviceName = body.deviceName;
+          found.lastSeen = Date.now();
+          await env.DB.prepare("INSERT OR REPLACE INTO app_settings (id, val) VALUES (1, ?)").bind(JSON.stringify(cfg)).run();
         }
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...cors, "Content-Type": "application/json" }
