@@ -33,7 +33,7 @@
       "code": "IQ-584167",
       "note": "مستخدم",
       "type": "daily",
-      "active": true,
+      "active": false,
       "activatedAt": null
     },
     {
