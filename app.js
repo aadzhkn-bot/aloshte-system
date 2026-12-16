@@ -4,6 +4,7 @@ const GH_CONFIG_RAW = atob("aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2FhZHpo
 
 let selectedGov = "ALL";
 let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0');
+let wasSuspended = false;
 
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
@@ -26,13 +27,19 @@ const govList = [
     "\u0627\u0644\u0627\u0646\u0628\u0627\u0631"
 ];
 
-function getDeviceId() {
+function getDeviceInfo() {
     let id = localStorage.getItem('app_unique_device_id');
     if (!id) {
-        id = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        id = 'DEV-' + Math.random().toString(36).substring(2, 8).toUpperCase();
         localStorage.setItem('app_unique_device_id', id);
     }
-    return id;
+    const ua = navigator.userAgent || "";
+    let model = "Phone";
+    const m = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
+    if (m && m[1]) model = m[1].replace(/Build\/.*/i, '').trim();
+    else if (/iPhone/i.test(ua)) model = "iPhone";
+    else if (/Windows/i.test(ua)) model = "PC";
+    return { id: id, name: model + " (" + id + ")" };
 }
 
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
@@ -63,37 +70,105 @@ function initApp() {
     }
 }
 
+function showSuspendedMessage(show) {
+    const suspendScreen = document.getElementById('appSuspendedScreen');
+    if (!suspendScreen) return;
+    if (show) {
+        wasSuspended = true;
+        suspendScreen.innerHTML =
+            "<div style='background:#1e293b;border:2px solid #ef4444;border-radius:22px;padding:24px 18px;max-width:360px;width:100%;'>" +
+            "<h2 style='margin:0 0 10px;color:#f87171;font-size:20px;'>\u26d4 \u062a\u0645 \u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0645\u0646 \u0642\u0628\u0644 \u0627\u0644\u0645\u0637\u0648\u0631</h2>" +
+            "<p style='margin:0 0 14px;color:#cbd5e1;font-size:13.5px;'>\u064a\u0631\u062c\u0649 \u0627\u0644\u062a\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0625\u062f\u0627\u0631\u0629 \u0644\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u062a\u0646\u0634\u064a\u0637</p>" +
+            "<button onclick='openSupportLink()' style='width:100%;background:#16a34a;color:#fff;border:none;padding:10px;border-radius:50px;font-weight:800;font-size:14px;cursor:pointer;'>\ud83d\udcac \u062a\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0637\u0648\u0631</button>" +
+            "</div>";
+        suspendScreen.style.display = 'flex';
+    } else {
+        if (wasSuspended) {
+            wasSuspended = false;
+            showToast("\u2705 \u062a\u0645 \u062a\u0646\u0634\u064a\u0637 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0645\u0646 \u0642\u0628\u0644 \u0627\u0644\u0645\u0637\u0648\u0631");
+        }
+        suspendScreen.style.display = 'none';
+    }
+}
+
 function checkActivationState() {
     const lockScreen = document.getElementById('activationLockScreen');
     if (!lockScreen) return;
+    if (appConfig.isAppRunning === false) {
+        showSuspendedMessage(true);
+        return;
+    }
     const saved = JSON.parse(localStorage.getItem('user_activation_data') || 'null');
     if (!saved || !saved.code) {
+        showSuspendedMessage(false);
         lockScreen.style.display = 'flex';
         return;
     }
     if (saved.expiresAt && Date.now() > saved.expiresAt) {
         localStorage.removeItem('user_activation_data');
+        showSuspendedMessage(false);
         lockScreen.style.display = 'flex';
         return;
     }
-    const myDev = getDeviceId();
+    const myDev = getDeviceInfo().id;
     const found = (appConfig.codes || []).find(c => c.code === saved.code);
     if (appConfig.codes && appConfig.codes.length > 0) {
-        if (!found || found.active === false || (found.deviceId && found.deviceId !== myDev)) {
+        if (!found) {
             localStorage.removeItem('user_activation_data');
+            showSuspendedMessage(false);
+            lockScreen.style.display = 'flex';
+            return;
+        }
+        if (found.active === false) {
+            lockScreen.style.display = 'none';
+            showSuspendedMessage(true);
+            return;
+        }
+        if (found.deviceId && found.deviceId !== myDev) {
+            localStorage.removeItem('user_activation_data');
+            showSuspendedMessage(false);
             lockScreen.style.display = 'flex';
             return;
         }
     }
+    showSuspendedMessage(false);
     lockScreen.style.display = 'none';
 }
-
-async function pingUserPresence(codeStr) {
+async function reportDeviceToCloud(codeStr) {
+    const tk = appConfig.syncKey ? atob(appConfig.syncKey) : localStorage.getItem('gh_admin_token');
+    if (!tk) return;
     try {
-        await fetch(WORKER_API_URL + "/ping", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: codeStr, deviceId: getDeviceId(), ts: Date.now() })
+        let userIp = "";
+        try {
+            const ipRes = await fetch(atob("aHR0cHM6Ly9hcGkuaXBpZnkub3JnP2Zvcm1hdD1qc29u"));
+            if (ipRes.ok) {
+                const ipData = await ipRes.json();
+                userIp = " | IP: " + ipData.ip;
+            }
+        } catch (e) {}
+
+        const getRes = await fetch(GH_CONFIG_API + "?t=" + Date.now(), {
+            headers: { "Authorization": "Bearer " + tk }
+        });
+        if (!getRes.ok) return;
+        const fileData = await getRes.json();
+        const remoteCfg = JSON.parse(decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, '')))));
+        const dev = getDeviceInfo();
+        let updated = false;
+        (remoteCfg.codes || []).forEach(c => {
+            if (c.code === codeStr) {
+                if (!c.deviceId) c.deviceId = dev.id;
+                c.deviceName = dev.name + userIp;
+                c.lastSeen = Date.now();
+                updated = true;
+            }
+        });
+        if (!updated) return;
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(remoteCfg, null, 2))));
+        await fetch(GH_CONFIG_API, {
+            method: "PUT",
+            headers: { "Authorization": "Bearer " + tk, "Content-Type": "application/json" },
+            body: JSON.stringify({ message: "Device checkin", content: encoded, sha: fileData.sha })
         });
     } catch (e) {}
 }
@@ -120,13 +195,9 @@ async function verifyActivationCode() {
         errEl.innerText = "\u0643\u0648\u062f \u0627\u0644\u062a\u0641\u0639\u064a\u0644 \u063a\u064a\u0631 \u0635\u062d\u064a\u062d";
         return;
     }
-    if (matched.active === false) {
-        errEl.innerText = "\u0647\u0630\u0627 \u0627\u0644\u0643\u0648\u062f \u0645\u0648\u0642\u0648\u0641 \u0645\u0646 \u0627\u0644\u0625\u062f\u0627\u0631\u0629";
-        return;
-    }
-    const myDev = getDeviceId();
+    const myDev = getDeviceInfo().id;
     if (matched.deviceId && matched.deviceId !== myDev) {
-        errEl.innerText = "\u0627\u0644\u0643\u0648\u062f \u0645\u0633\u062a\u062e\u062f\u0645 \u0639\u0644\u0649 \u062c\u0647\u0627\u0632 \u0622\u062e\u0631\u060c \u062a\u0648\u0627\u0635\u0644 \u0644\u0644\u062a\u0646\u0634\u064a\u0637";
+        errEl.innerText = "\u0627\u0644\u0643\u0648\u062f \u0645\u0633\u062a\u062e\u062f\u0645 \u0639\u0644\u0649 \u062c\u0647\u0627\u0632 \u0622\u062e\u0631";
         return;
     }
 
@@ -140,10 +211,11 @@ async function verifyActivationCode() {
         expiresAt: durationMs ? (Date.now() + durationMs) : null
     }));
 
-    pingUserPresence(matched.code);
+    reportDeviceToCloud(matched.code);
     errEl.innerText = "";
     document.getElementById('activationLockScreen').style.display = 'none';
-    showToast("\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0628\u0646\u062c\u0627\u062d");
+    if (matched.active === false) showSuspendedMessage(true);
+    else showToast("\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0628\u0646\u062c\u0627\u062d");
 }
 async function syncConfigFromServer() {
     try {
@@ -155,27 +227,9 @@ async function syncConfigFromServer() {
         }
     } catch (e) {}
 
-    if (document.getElementById('btnAdminEnter')) {
-        try {
-            const pRes = await fetch(WORKER_API_URL + "/pings?t=" + Date.now());
-            if (pRes.ok) {
-                const pData = await pRes.json();
-                if (pData.pings && appConfig.codes) {
-                    let changed = false;
-                    appConfig.codes.forEach(c => {
-                        const info = pData.pings[c.code];
-                        if (info) {
-                            if (!c.deviceId && info.deviceId) { c.deviceId = info.deviceId; changed = true; }
-                            c.lastSeen = info.ts;
-                        }
-                    });
-                    if (changed) saveConfigToServer(true);
-                }
-            }
-        } catch (e) {}
-    } else {
+    if (!document.getElementById('btnAdminEnter')) {
         const saved = JSON.parse(localStorage.getItem('user_activation_data') || 'null');
-        if (saved && saved.code) pingUserPresence(saved.code);
+        if (saved && saved.code) reportDeviceToCloud(saved.code);
     }
 
     applyGlobalConfig();
@@ -184,9 +238,10 @@ async function syncConfigFromServer() {
 }
 
 async function saveConfigToServer(silent = false) {
+    const token = localStorage.getItem('gh_admin_token');
+    if (token) appConfig.syncKey = btoa(token);
     localStorage.setItem('app_global_config', JSON.stringify(appConfig));
     applyGlobalConfig();
-    const token = localStorage.getItem('gh_admin_token');
     if (!token) {
         if (!silent) showToast("\u0627\u0644\u0635\u0642 \u0645\u0641\u062a\u0627\u062d GitHub Token \u0623\u0648\u0644\u0627\u064b");
         return;
@@ -225,18 +280,15 @@ async function saveConfigToServer(silent = false) {
 }
 
 function updateSingleField(key, inputId) {
-    const val = document.getElementById(inputId).value.trim();
-    appConfig[key] = val;
+    appConfig[key] = document.getElementById(inputId).value.trim();
     saveConfigToServer();
 }
+
 function applyGlobalConfig() {
     const isAdminPage = !!document.getElementById('btnAdminEnter');
-    const suspendScreen = document.getElementById('appSuspendedScreen');
     if (!isAdminPage && appConfig.isAppRunning === false) {
-        if (suspendScreen) suspendScreen.style.display = 'flex';
+        showSuspendedMessage(true);
         return;
-    } else if (suspendScreen) {
-        suspendScreen.style.display = 'none';
     }
     const bar = document.getElementById('globalAnnouncementBar');
     const marqueeText = document.getElementById('marqueeTextContent');
@@ -262,13 +314,12 @@ function setGlobalAppPower(status) {
     appConfig.isAppRunning = status;
     saveConfigToServer();
 }
-
 function generateNewCode() {
     const note = document.getElementById('newCodeNote').value.trim() || "User";
     const type = document.getElementById('newCodeDuration').value;
     const randomCode = "IQ-" + Math.floor(100000 + Math.random() * 900000);
     appConfig.codes = appConfig.codes || [];
-    appConfig.codes.unshift({ code: randomCode, note: note, type: type, active: true, deviceId: null, lastSeen: null });
+    appConfig.codes.unshift({ code: randomCode, note: note, type: type, active: true, deviceId: null, deviceName: null, lastSeen: null });
     document.getElementById('newCodeNote').value = '';
     renderCodesList();
     saveConfigToServer();
@@ -282,6 +333,7 @@ function toggleCodeActive(index) {
 
 function resetCodeDevice(index) {
     appConfig.codes[index].deviceId = null;
+    appConfig.codes[index].deviceName = null;
     appConfig.codes[index].active = true;
     renderCodesList();
     saveConfigToServer();
@@ -308,6 +360,7 @@ function renderCodesList() {
             statusBadge = "<span style='color:#2563eb;font-size:11px;font-weight:800;'>\u26aa \u0645\u0641\u0639\u0651\u0644 (\u063a\u064a\u0631 \u0645\u062a\u0635\u0644)</span>";
         }
 
+        const devLabel = c.deviceName || c.deviceId || "\u0645\u0641\u062a\u0648\u062d \u0644\u0623\u0648\u0644 \u062c\u0647\u0627\u0632";
         const div = document.createElement('div');
         div.className = 'code-item';
         div.style.borderColor = isActive ? '#cbd5e1' : '#fca5a5';
@@ -316,7 +369,8 @@ function renderCodesList() {
             "<div><strong style='font-size:14px;'>" + c.code + "</strong> <span style='font-size:12px;color:#475569;'>(" + c.note + " - " + c.type + ")</span></div>" +
             "<div>" + statusBadge + "</div>" +
             "</div>" +
-            "<div style='font-size:11px;color:#64748b;'>\u0627\u0644\u062c\u0647\u0627\u0632: <b>" + (c.deviceId || "\u0645\u0641\u062a\u0648\u062d \u0644\u0623\u0648\u0644 \u062c\u0647\u0627\u0632") + "</b> | \u0627\u0644\u062d\u0627\u0644\u0629: <b style='color:" + (isActive ? "#16a34a" : "#dc2626") + ";'>" + (isActive ? "\u064a\u0639\u0645\u0644" : "\u0645\u0648\u0642\u0648\u0641") + "</b></div>" +
+            "<div style='font-size:11.5px;color:#334155;margin-bottom:3px;'>\ud83d\udcf1 \u0627\u0644\u062c\u0647\u0627\u0632: <b>" + devLabel + "</b></div>" +
+            "<div style='font-size:11px;color:#64748b;'>\u0627\u0644\u062d\u0627\u0644\u0629: <b style='color:" + (isActive ? "#16a34a" : "#dc2626") + ";'>" + (isActive ? "\u064a\u0639\u0645\u0644" : "\u0645\u0648\u0642\u0648\u0641") + "</b></div>" +
             "<div class='code-actions'>" +
             "<button class='act-btn' style='background:#0284c7;' onclick=\"copyMember('" + c.code + "')\">\ud83d\udccb \u0646\u0633\u062e</button>" +
             "<button class='act-btn' style='background:" + (isActive ? "#f59e0b" : "#16a34a") + ";' onclick='toggleCodeActive(" + idx + ")'>" + (isActive ? "\u26d4 \u0625\u064a\u0642\u0627\u0641" : "\u2705 \u062a\u0634\u063a\u064a\u0644") + "</button>" +
@@ -455,7 +509,6 @@ async function executeSearch() {
 async function openDetails(p, cachedFam = []) {
     document.getElementById('resultsView').style.display = 'none';
     document.getElementById('detailsView').style.display = 'flex';
-
     let fam = cachedFam;
     if (!fam || fam.length === 0) {
         if (typeof AndroidDB !== "undefined") {
@@ -466,7 +519,6 @@ async function openDetails(p, cachedFam = []) {
             fam = result.data || [];
         }
     }
-
     const centerName = cleanName(p.location) || '-';
     document.getElementById('familySummaryCard').innerHTML =
         "<div class='res-top'><span class='res-name'>" + cleanName(p.full_name) + "</span><span class='res-gov'>" + (p.gov || '-') + "</span></div>" +
@@ -475,24 +527,20 @@ async function openDetails(p, cachedFam = []) {
         "<div><span>\u0627\u0644\u0645\u0631\u0643\u0632:</span> <strong>" + (p.rc_no || '-') + "</strong></div>" +
         "<div class='full-row'><span>\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0645\u0648\u064a\u0646:</span> <strong>" + centerName + "</strong></div>" +
         "<div><span>\u0627\u0644\u0623\u0641\u0631\u0627\u062f:</span> <strong>" + fam.length + "</strong></div>" +
-        "<div><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + (p.mahalla || '-') + "/" + (p.zuqaq || '-') + "/" + (p.dar || '-') + "</strong></div>" +
-        "</div>";
+        "<div><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + (p.mahalla || '-') + "/" + (p.zuqaq || '-') + "/" + (p.dar || '-') + "</strong></div></div>";
 
     const famGrid = document.getElementById('familyGrid');
     famGrid.innerHTML = '';
-
     fam.forEach((m, idx) => {
         const mName = cleanName(m.full_name);
         const mMother = cleanName(m.mother_full) || '-';
         const shareText = mName + " | " + mMother + " | " + (m.birth_year || '-') + " | " + (m.gov || '-') + " | " + (m.ration_no || '-');
-
         const card = document.createElement('div');
         card.className = 'member-card';
         card.innerHTML =
             "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
             "<strong style='font-size:16.5px;color:#0f172a;'>" + (idx + 1) + ". " + mName + "</strong>" +
-            "<span style='background:#eff6ff;color:#1a66ff;padding:3px 11px;border-radius:50px;font-size:13px;font-weight:800;'>" + (m.birth_year || '-') + "</span>" +
-            "</div>" +
+            "<span style='background:#eff6ff;color:#1a66ff;padding:3px 11px;border-radius:50px;font-size:13px;font-weight:800;'>" + (m.birth_year || '-') + "</span></div>" +
             "<div style='font-size:14.5px;color:#1e293b;margin-top:6px;'>\u0627\u0644\u0623\u0645: <strong>" + mMother + "</strong></div>" +
             "<div style='font-size:13px;color:#64748b;margin-top:4px;'>" + (m.job || '-') + " | " + (m.status || '-') + " | " + (m.seq_no || '-') + "</div>";
 
@@ -512,24 +560,7 @@ async function openDetails(p, cachedFam = []) {
         famGrid.appendChild(card);
     });
 }
-
-function copyMember(text) {
-    navigator.clipboard.writeText(text).then(() => showToast("\u062a\u0645 \u0627\u0644\u0646\u0633\u062e"));
-}
-
-function shareMember(text) {
-    if (navigator.share) {
-        navigator.share({ title: 'Data', text: text }).catch(() => {});
-    } else {
-        copyMember(text);
-    }
-}
-
-function showToast(m) {
-    const t = document.getElementById('toast');
-    t.innerText = m;
-    t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 2000);
-}
-
+function copyMember(text) { navigator.clipboard.writeText(text).then(() => showToast("\u062a\u0645 \u0627\u0644\u0646\u0633\u062e")); }
+function shareMember(text) { if (navigator.share) navigator.share({ title: 'Data', text: text }).catch(() => {}); else copyMember(text); }
+function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
 initApp();
