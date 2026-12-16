@@ -50,6 +50,12 @@
         </div>
 
         <div class="card">
+            <h3>🔑 مفتاح الربط السحابي (يُحفظ مرة واحدة فقط)</h3>
+            <input type="password" id="ghTokenInput" class="inp" placeholder="الصق رمز GitHub Token هنا (ghp_...)">
+            <button class="btn btn-green" onclick="saveGithubToken()">💾 حفظ المفتاح وتفعيل السحابة</button>
+        </div>
+
+        <div class="card">
             <h3>🚨 حالة التطبيق (إيقاف / تشغيل شامل)</h3>
             <div class="row-2">
                 <button class="btn btn-red" onclick="setGlobalAppPower(false)">⛔ إيقاف التطبيق</button>
@@ -61,7 +67,7 @@
             <h3>🎨 الشعار والإعلان وبيانات التواصل</h3>
             <input type="text" id="logoInput" class="inp" placeholder="نص الشعار / اللوكو (مثال: C12)">
             <input type="text" id="announcementInput" class="inp" placeholder="نص الإعلان المتحرك">
-            <input type="text" id="contactCaptionInput" class="inp" placeholder="كليشة أو معرّف التواصل تحت الزر (مثال: @aloshte)">
+            <input type="text" id="contactCaptionInput" class="inp" placeholder="كليشة أو معرّف التواصل تحت الزر">
             <input type="text" id="contactLinkInput" class="inp" placeholder="رابط التواصل (https://t.me... أو واتساب)">
             <button class="btn" onclick="saveBrandAndSettings()">💾 حفظ وتحديث المظهر والروابط</button>
         </div>
@@ -88,15 +94,22 @@
             if (pass === "112233") {
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
+                document.getElementById('ghTokenInput').value = localStorage.getItem('gh_admin_token') || "";
                 setTimeout(() => {
                     document.getElementById('logoInput').value = appConfig.logoText || "C12";
                     document.getElementById('announcementInput').value = appConfig.announcement || "";
                     document.getElementById('contactCaptionInput').value = appConfig.contactCaption || "";
                     document.getElementById('contactLinkInput').value = appConfig.contactLink || "";
-                }, 400);
+                }, 500);
             } else {
                 document.getElementById('loginErr').innerText = "❌ كلمة المرور غير صحيحة";
             }
+        }
+        function saveGithubToken() {
+            const t = document.getElementById('ghTokenInput').value.trim();
+            if (!t) return showToast("⚠️ الصق الرمز أولاً");
+            localStorage.setItem('gh_admin_token', t);
+            showToast("✅ تم حفظ مفتاح السحابة بنجاح");
         }
     </script>
 </body>
