@@ -64,16 +64,16 @@
         <div class="card" style="background:#0f172a; color:#fff; display:flex; justify-content:space-between; align-items:center;">
             <span style="font-weight:800; font-size:16px;">⚙️ لوحة تحكم المطور</span>
             <div style="display:flex; gap:6px;">
-                <button onclick="syncConfigFromServer()" style="background:#0284c7; color:#fff; border:none; padding:5px 10px; border-radius:8px; font-weight:700; font-size:12px;">🔄 تحديث الحالة</button>
+                <button onclick="manualRefreshAdmin()" style="background:#0284c7; color:#fff; border:none; padding:5px 10px; border-radius:8px; font-weight:700; font-size:12px;">🔄 تحديث الحالة</button>
                 <button onclick="location.reload()" style="background:#334155; color:#fff; border:none; padding:5px 10px; border-radius:8px; font-weight:700; font-size:12px;">خروج</button>
             </div>
         </div>
 
-        <div class="card">
-            <h3>🔑 مفتاح الربط السحابي (يُحفظ مرة واحدة فقط)</h3>
+        <div id="tokenSetupCard" class="card">
+            <h3>🔑 تفعيل السحابة (مرة واحدة فقط)</h3>
             <div class="field-row">
-                <input type="password" id="ghTokenInput" class="inp" placeholder="الصق رمز GitHub Token هنا (ghp_...)">
-                <button class="btn-mini" style="background:#16a34a;" onclick="saveGithubToken()">حفظ</button>
+                <input type="text" id="ghTokenInput" autocomplete="off" class="inp" placeholder="الصق رمز GitHub Token (ghp_...)">
+                <button class="btn-mini" style="background:#16a34a;" onclick="saveGithubToken()">تفعيل</button>
             </div>
         </div>
 
@@ -144,7 +144,10 @@
             if (pass === "112233") {
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
-                document.getElementById('ghTokenInput').value = localStorage.getItem('gh_admin_token') || "";
+                const savedTk = localStorage.getItem('gh_admin_token');
+                if (savedTk && savedTk.startsWith('ghp_')) {
+                    document.getElementById('tokenSetupCard').style.display = 'none';
+                }
                 setTimeout(() => {
                     document.getElementById('logoInput').value = appConfig.logoText || "C12";
                     document.getElementById('announcementInput').value = appConfig.announcement || "";
@@ -157,9 +160,14 @@
         }
         function saveGithubToken() {
             const t = document.getElementById('ghTokenInput').value.trim();
-            if (!t) return showToast("⚠️ الصق الرمز أولاً");
+            if (!t.startsWith('ghp_')) return showToast("⚠️ تأكد من لصق الرمز الذي يبدأ بـ ghp_");
             localStorage.setItem('gh_admin_token', t);
-            showToast("✅ تم حفظ مفتاح السحابة بنجاح");
+            document.getElementById('tokenSetupCard').style.display = 'none';
+            showToast("✅ تم تفعيل السحابة وإخفاء الخانة بنجاح");
+        }
+        function manualRefreshAdmin() {
+            syncConfigFromServer();
+            showToast("✅ تم تحديث قائمة المتصلين والأكواد");
         }
     </script>
 </body>
