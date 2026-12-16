@@ -40,7 +40,7 @@
       "code": "IQ-813007",
       "note": "مستخدم",
       "type": "lifetime",
-      "active": false,
+      "active": true,
       "activatedAt": null
     },
     {
