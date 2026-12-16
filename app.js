@@ -463,10 +463,21 @@ async function executeSearch() {
             if (typeof AndroidDB !== "undefined") {
                 res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
             } else {
-                const apiUrl = WORKER_API_URL + "/?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(q);
-                const response = await fetch(apiUrl);
-                const result = await response.json();
-                res = result.data || result.results || [];
+                const buildVariants = (txt) => {
+                    const v1 = txt.replace(/(^|\s)\u0627/g, '$1\u0623').replace(/\u0647(\s|$)/g, '\u0629$1');
+                    const v2 = txt.replace(/(^|\s)\u0627/g, '$1\u0625');
+                    const v3 = txt.replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\u0629/g, '\u0647');
+                    return [...new Set([txt, v1, v2, v3])];
+                };
+
+                const variants = nameVal ? buildVariants(q) : [q];
+                for (const variantQ of variants) {
+                    const apiUrl = WORKER_API_URL + "/?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(variantQ);
+                    const response = await fetch(apiUrl);
+                    const result = await response.json();
+                    res = result.data || result.results || [];
+                    if (res.length > 0) break;
+                }
             }
 
             if (nameVal && rationVal) res = res.filter(r => (r.ration_no || '').startsWith(rationVal));
@@ -535,7 +546,6 @@ async function openDetails(p, cachedFam = []) {
         "<div class='full-row'><span>\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0645\u0648\u064a\u0646:</span> <strong>" + centerName + "</strong></div>" +
         "<div><span>\u0627\u0644\u0623\u0641\u0631\u0627\u062f:</span> <strong>" + fam.length + "</strong></div>" +
         "<div><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + (p.mahalla || '-') + "/" + (p.zuqaq || '-') + "/" + (p.dar || '-') + "</strong></div></div>";
-
     const famGrid = document.getElementById('familyGrid');
     famGrid.innerHTML = '';
     fam.forEach((m, idx) => {
