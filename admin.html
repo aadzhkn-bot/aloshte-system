@@ -144,10 +144,6 @@
             if (pass === "112233") {
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
-                const savedTk = localStorage.getItem('gh_admin_token');
-                if (savedTk && savedTk.length > 20) {
-                    document.getElementById('tokenSetupCard').style.display = 'none';
-                }
                 setTimeout(() => {
                     document.getElementById('logoInput').value = appConfig.logoText || "C12";
                     document.getElementById('announcementInput').value = appConfig.announcement || "";
