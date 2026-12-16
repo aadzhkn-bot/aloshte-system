@@ -7,28 +7,45 @@
     <link href="https://googleapis.com" rel="stylesheet">
     <style>
         * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-        body { margin: 0; background: #f1f5f9; color: #0f172a; padding: 14px; }
+        body { margin: 0; background: #f1f5f9; color: #0f172a; padding: 12px; }
         .login-wrap {
             max-width: 380px; margin: 60px auto; background: #fff; padding: 26px 20px;
             border-radius: 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); text-align: center;
         }
         .inp {
-            width: 100%; padding: 11px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px;
-            font-size: 15px; font-weight: 700; margin-bottom: 10px; outline: none; text-align: center;
+            width: 100%; padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 12px;
+            font-size: 14px; font-weight: 700; outline: none; text-align: center; background: #f8fafc;
         }
-        .inp:focus { border-color: #1e3a8a; }
+        .inp:focus { border-color: #1e3a8a; background: #fff; }
         .btn {
-            width: 100%; background: #1e3a8a; color: #fff; border: none; padding: 11px;
-            border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer;
+            width: 100%; background: #1e3a8a; color: #fff; border: none; padding: 10px;
+            border-radius: 12px; font-size: 14.5px; font-weight: 800; cursor: pointer;
         }
         .card {
-            max-width: 500px; margin: 0 auto 12px; background: #fff; padding: 15px;
+            max-width: 520px; margin: 0 auto 12px; background: #fff; padding: 14px;
             border-radius: 18px; box-shadow: 0 3px 10px rgba(0,0,0,0.04);
         }
-        h3 { margin: 0 0 10px; font-size: 16px; color: #0f172a; }
+        h3 { margin: 0 0 10px; font-size: 15.5px; color: #0f172a; }
+        .field-box { margin-bottom: 10px; text-align: right; }
+        .field-lbl { display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+        .field-row { display: grid; grid-template-columns: 1fr 78px; gap: 6px; }
+        .btn-mini {
+            background: #0284c7; color: #fff; border: none; border-radius: 11px;
+            font-size: 12.5px; font-weight: 800; cursor: pointer;
+        }
         .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .btn-red { background: #dc2626; }
         .btn-green { background: #16a34a; }
+        .code-item {
+            border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 10px;
+            margin-bottom: 8px; background: #f8fafc;
+        }
+        .code-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .code-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 7px; }
+        .act-btn {
+            border: none; padding: 6px 4px; border-radius: 8px; font-size: 11.5px;
+            font-weight: 800; cursor: pointer; color: #fff;
+        }
         #toast {
             display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
             background: #0f172a; color: #fff; padding: 8px 18px; border-radius: 50px; font-size: 13px; z-index: 9999;
@@ -38,21 +55,26 @@
 <body>
     <div id="loginBox" class="login-wrap">
         <h2 style="margin:0 0 16px; color:#1e3a8a;">🔐 دخول المطور</h2>
-        <input type="password" id="adminPassInput" class="inp" placeholder="أدخل كلمة المرور (112233)" onkeypress="if(event.key==='Enter') checkAdminLogin()">
+        <input type="password" id="adminPassInput" class="inp" style="margin-bottom:10px;" placeholder="أدخل كلمة المرور (112233)" onkeypress="if(event.key==='Enter') checkAdminLogin()">
         <button id="btnAdminEnter" class="btn" onclick="checkAdminLogin()">دخول لوحة التحكم</button>
         <p id="loginErr" style="color:#dc2626; font-size:13px; font-weight:700; margin-top:8px;"></p>
     </div>
 
     <div id="adminPanel" style="display:none;">
         <div class="card" style="background:#0f172a; color:#fff; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:800; font-size:17px;">⚙️ لوحة تحكم المطور</span>
-            <button onclick="location.reload()" style="background:#334155; color:#fff; border:none; padding:5px 14px; border-radius:8px; font-weight:700;">خروج</button>
+            <span style="font-weight:800; font-size:16px;">⚙️ لوحة تحكم المطور</span>
+            <div style="display:flex; gap:6px;">
+                <button onclick="syncConfigFromServer()" style="background:#0284c7; color:#fff; border:none; padding:5px 10px; border-radius:8px; font-weight:700; font-size:12px;">🔄 تحديث الحالة</button>
+                <button onclick="location.reload()" style="background:#334155; color:#fff; border:none; padding:5px 10px; border-radius:8px; font-weight:700; font-size:12px;">خروج</button>
+            </div>
         </div>
 
         <div class="card">
             <h3>🔑 مفتاح الربط السحابي (يُحفظ مرة واحدة فقط)</h3>
-            <input type="password" id="ghTokenInput" class="inp" placeholder="الصق رمز GitHub Token هنا (ghp_...)">
-            <button class="btn btn-green" onclick="saveGithubToken()">💾 حفظ المفتاح وتفعيل السحابة</button>
+            <div class="field-row">
+                <input type="password" id="ghTokenInput" class="inp" placeholder="الصق رمز GitHub Token هنا (ghp_...)">
+                <button class="btn-mini" style="background:#16a34a;" onclick="saveGithubToken()">حفظ</button>
+            </div>
         </div>
 
         <div class="card">
@@ -62,25 +84,53 @@
                 <button class="btn btn-green" onclick="setGlobalAppPower(true)">✅ تشغيل التطبيق</button>
             </div>
         </div>
-
         <div class="card">
-            <h3>🎨 الشعار والإعلان وبيانات التواصل</h3>
-            <input type="text" id="logoInput" class="inp" placeholder="نص الشعار / اللوكو (مثال: C12)">
-            <input type="text" id="announcementInput" class="inp" placeholder="نص الإعلان المتحرك">
-            <input type="text" id="contactCaptionInput" class="inp" placeholder="كليشة أو معرّف التواصل تحت الزر">
-            <input type="text" id="contactLinkInput" class="inp" placeholder="رابط التواصل (https://t.me... أو واتساب)">
-            <button class="btn" onclick="saveBrandAndSettings()">💾 حفظ وتحديث المظهر والروابط</button>
+            <h3>🎨 تخصيص الشعار والإعلان وبيانات التواصل (تحديث مستقل)</h3>
+
+            <div class="field-box">
+                <label class="field-lbl">🏷️ نص الشعار / اللوكو (يظهر بأعلى التطبيق وشريط الإعلان):</label>
+                <div class="field-row">
+                    <input type="text" id="logoInput" class="inp" placeholder="مثال: C12">
+                    <button class="btn-mini" onclick="updateSingleField('logoText', 'logoInput')">تحديث</button>
+                </div>
+            </div>
+
+            <div class="field-box">
+                <label class="field-lbl">📢 نص شريط الإعلان المتحرك (من اليسار لليمين):</label>
+                <div class="field-row">
+                    <input type="text" id="announcementInput" class="inp" placeholder="تم تصميم التطبيق بواسطة CODE 12">
+                    <button class="btn-mini" onclick="updateSingleField('announcement', 'announcementInput')">تحديث</button>
+                </div>
+            </div>
+
+            <div class="field-box">
+                <label class="field-lbl">✍️ الكليشة / المعرّف أسفل زر التواصل في شاشة القفل:</label>
+                <div class="field-row">
+                    <input type="text" id="contactCaptionInput" class="inp" placeholder="مثال: @CODE12">
+                    <button class="btn-mini" onclick="updateSingleField('contactCaption', 'contactCaptionInput')">تحديث</button>
+                </div>
+            </div>
+
+            <div class="field-box" style="margin-bottom:0;">
+                <label class="field-lbl">🔗 رابط زر التواصل (واتساب أو تليجرام):</label>
+                <div class="field-row">
+                    <input type="text" id="contactLinkInput" class="inp" placeholder="https://t.me...">
+                    <button class="btn-mini" onclick="updateSingleField('contactLink', 'contactLinkInput')">تحديث</button>
+                </div>
+            </div>
         </div>
 
         <div class="card">
-            <h3>🔑 توليد وإدارة الأكواد</h3>
-            <input type="text" id="newCodeNote" class="inp" placeholder="اسم المستلم...">
-            <select id="newCodeDuration" class="inp">
-                <option value="daily">يومي</option>
-                <option value="monthly">شهري</option>
-                <option value="yearly">سنوي</option>
-                <option value="lifetime">مدى الحياة</option>
-            </select>
+            <h3>🔑 توليد وإدارة الأكواد ومتابعة المتصلين</h3>
+            <div style="display:grid; grid-template-columns: 1fr 110px; gap:6px; margin-bottom:8px;">
+                <input type="text" id="newCodeNote" class="inp" placeholder="اسم المستلم...">
+                <select id="newCodeDuration" class="inp">
+                    <option value="daily">يومي</option>
+                    <option value="monthly">شهري</option>
+                    <option value="yearly">سنوي</option>
+                    <option value="lifetime">مدى الحياة</option>
+                </select>
+            </div>
             <button class="btn" onclick="generateNewCode()">+ توليد كود جديد</button>
             <div id="codesList" style="margin-top:12px;"></div>
         </div>
@@ -100,7 +150,7 @@
                     document.getElementById('announcementInput').value = appConfig.announcement || "";
                     document.getElementById('contactCaptionInput').value = appConfig.contactCaption || "";
                     document.getElementById('contactLinkInput').value = appConfig.contactLink || "";
-                }, 500);
+                }, 600);
             } else {
                 document.getElementById('loginErr').innerText = "❌ كلمة المرور غير صحيحة";
             }
