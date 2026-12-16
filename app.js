@@ -1,6 +1,5 @@
 const WORKER_API_URL = atob("aHR0cHM6Ly9hbG9zaHRlLWFwaS5hYWR6aGtuLndvcmtlcnMuZGV2");
-const GH_CONFIG_API = atob("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9hYWR6aGtuLWJvdC9hbG9zaHRlLXN5c3RlbS9jb250ZW50cy9jb25maWcuanNvbg==");
-const GH_CONFIG_RAW = atob("aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2FhZHpoa24tYm90L2Fsb3NodGUtc3lzdGVtL21haW4vY29uZmlnLmpzb24=");
+const CLOUD_SYNC_URL = atob("aHR0cHM6Ly9hbG9zaHRlLXN5c3RlbS5hYWR6aGtuLndvcmtlcnMuZGV2");
 
 let selectedGov = "ALL";
 let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0');
@@ -45,16 +44,11 @@ function getDeviceInfo() {
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
 
 function exitApplication() {
-    if (typeof AndroidDB !== "undefined" && typeof AndroidDB.exitApp === "function") {
-        AndroidDB.exitApp();
-    } else {
-        window.close();
-    }
+    if (typeof AndroidDB !== "undefined" && typeof AndroidDB.exitApp === "function") AndroidDB.exitApp();
+    else window.close();
 }
 
-function openSupportLink() {
-    window.open(appConfig.contactLink || "https://t.me", '_blank');
-}
+function openSupportLink() { window.open(appConfig.contactLink || "https://t.me", '_blank'); }
 function initApp() {
     if (document.getElementById('btnAdminEnter')) {
         syncConfigFromServer();
@@ -135,8 +129,6 @@ function checkActivationState() {
     lockScreen.style.display = 'none';
 }
 async function reportDeviceToCloud(codeStr) {
-    const tk = appConfig.syncKey ? atob(appConfig.syncKey) : localStorage.getItem('gh_admin_token');
-    if (!tk) return;
     try {
         let userIp = "";
         try {
@@ -147,28 +139,15 @@ async function reportDeviceToCloud(codeStr) {
             }
         } catch (e) {}
 
-        const getRes = await fetch(GH_CONFIG_API + "?t=" + Date.now(), {
-            headers: { "Authorization": "Bearer " + tk }
-        });
-        if (!getRes.ok) return;
-        const fileData = await getRes.json();
-        const remoteCfg = JSON.parse(decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, '')))));
         const dev = getDeviceInfo();
-        let updated = false;
-        (remoteCfg.codes || []).forEach(c => {
-            if (c.code === codeStr) {
-                if (!c.deviceId) c.deviceId = dev.id;
-                c.deviceName = dev.name + userIp;
-                c.lastSeen = Date.now();
-                updated = true;
-            }
-        });
-        if (!updated) return;
-        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(remoteCfg, null, 2))));
-        await fetch(GH_CONFIG_API, {
-            method: "PUT",
-            headers: { "Authorization": "Bearer " + tk, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "Device checkin", content: encoded, sha: fileData.sha })
+        await fetch(CLOUD_SYNC_URL + "/checkin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                code: codeStr,
+                deviceId: dev.id,
+                deviceName: dev.name + userIp
+            })
         });
     } catch (e) {}
 }
@@ -182,11 +161,13 @@ async function verifyActivationCode() {
     }
     errEl.innerText = "\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0642\u0642...";
     try {
-        const res = await fetch(GH_CONFIG_RAW + "?t=" + Date.now());
+        const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now());
         if (res.ok) {
             const data = await res.json();
-            appConfig = { ...appConfig, ...data };
-            localStorage.setItem('app_global_config', JSON.stringify(appConfig));
+            if (data.config) {
+                appConfig = { ...appConfig, ...data.config };
+                localStorage.setItem('app_global_config', JSON.stringify(appConfig));
+            }
         }
     } catch (e) {}
 
@@ -217,13 +198,16 @@ async function verifyActivationCode() {
     if (matched.active === false) showSuspendedMessage(true);
     else showToast("\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0628\u0646\u062c\u0627\u062d");
 }
+
 async function syncConfigFromServer() {
     try {
-        const res = await fetch(GH_CONFIG_RAW + "?t=" + Date.now());
+        const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now());
         if (res.ok) {
             const data = await res.json();
-            appConfig = { ...appConfig, ...data };
-            localStorage.setItem('app_global_config', JSON.stringify(appConfig));
+            if (data.config) {
+                appConfig = { ...appConfig, ...data.config };
+                localStorage.setItem('app_global_config', JSON.stringify(appConfig));
+            }
         }
     } catch (e) {}
 
@@ -236,46 +220,19 @@ async function syncConfigFromServer() {
     checkActivationState();
     if (typeof renderCodesList === 'function') renderCodesList();
 }
-
-async function saveConfigToServer(silent = false) {
-    const token = localStorage.getItem('gh_admin_token');
-    if (token) appConfig.syncKey = btoa(token);
+async function saveConfigToServer() {
     localStorage.setItem('app_global_config', JSON.stringify(appConfig));
     applyGlobalConfig();
-    if (!token) {
-        if (!silent) showToast("\u0627\u0644\u0635\u0642 \u0645\u0641\u062a\u0627\u062d GitHub Token \u0623\u0648\u0644\u0627\u064b");
-        return;
-    }
     try {
-        const getRes = await fetch(GH_CONFIG_API + "?t=" + Date.now(), {
-            headers: { "Authorization": "Bearer " + token }
+        const res = await fetch(CLOUD_SYNC_URL + "/config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ config: appConfig })
         });
-        let sha = undefined;
-        if (getRes.ok) {
-            const fileData = await getRes.json();
-            sha = fileData.sha;
-        }
-        const jsonStr = JSON.stringify(appConfig, null, 2);
-        const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
-
-        const putRes = await fetch(GH_CONFIG_API, {
-            method: "PUT",
-            headers: {
-                "Authorization": "Bearer " + token,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                message: "Update config",
-                content: encoded,
-                sha: sha
-            })
-        });
-        if (!silent) {
-            if (putRes.ok) showToast("\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0648\u0627\u0644\u062a\u062d\u062f\u064a\u062b \u0628\u0646\u062c\u0627\u062d");
-            else showToast("\u062a\u0623\u0643\u062f \u0645\u0646 \u0635\u0644\u0627\u062d\u064a\u0629 Token");
-        }
+        if (res.ok) showToast("\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0641\u064a \u0627\u0644\u0633\u062d\u0627\u0628\u0629 \u0628\u0646\u062c\u0627\u062d");
+        else showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u062d\u0641\u0638");
     } catch (e) {
-        if (!silent) showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
+        showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
     }
 }
 
@@ -314,13 +271,16 @@ function setGlobalAppPower(status) {
     appConfig.isAppRunning = status;
     saveConfigToServer();
 }
+
 function generateNewCode() {
     const note = document.getElementById('newCodeNote').value.trim() || "User";
     const type = document.getElementById('newCodeDuration').value;
-    const randomCode = "IQ-" + Math.floor(100000 + Math.random() * 900000);
+    const customVal = (document.getElementById('customCodeInput')?.value || '').trim().toUpperCase();
+    const finalCode = customVal || ("IQ-" + Math.floor(100000 + Math.random() * 900000));
     appConfig.codes = appConfig.codes || [];
-    appConfig.codes.unshift({ code: randomCode, note: note, type: type, active: true, deviceId: null, deviceName: null, lastSeen: null });
+    appConfig.codes.unshift({ code: finalCode, note: note, type: type, active: true, deviceId: null, deviceName: null, lastSeen: null });
     document.getElementById('newCodeNote').value = '';
+    if (document.getElementById('customCodeInput')) document.getElementById('customCodeInput').value = '';
     renderCodesList();
     saveConfigToServer();
 }
@@ -354,11 +314,8 @@ function renderCodesList() {
         const isActive = c.active !== false;
         const isOnline = c.lastSeen && (now - c.lastSeen) < 300000;
         let statusBadge = "<span style='color:#64748b;font-size:11px;font-weight:800;'>\u23f3 \u0644\u0645 \u064a\u064f\u0641\u0639\u0651\u0644</span>";
-        if (isOnline) {
-            statusBadge = "<span style='color:#16a34a;font-size:11px;font-weight:800;'>\ud83d\udfe2 \u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646</span>";
-        } else if (c.deviceId || c.lastSeen) {
-            statusBadge = "<span style='color:#2563eb;font-size:11px;font-weight:800;'>\u26aa \u0645\u0641\u0639\u0651\u0644 (\u063a\u064a\u0631 \u0645\u062a\u0635\u0644)</span>";
-        }
+        if (isOnline) statusBadge = "<span style='color:#16a34a;font-size:11px;font-weight:800;'>\ud83d\udfe2 \u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646</span>";
+        else if (c.deviceId || c.lastSeen) statusBadge = "<span style='color:#2563eb;font-size:11px;font-weight:800;'>\u26aa \u0645\u0641\u0639\u0651\u0644 (\u063a\u064a\u0631 \u0645\u062a\u0635\u0644)</span>";
 
         const devLabel = c.deviceName || c.deviceId || "\u0645\u0641\u062a\u0648\u062d \u0644\u0623\u0648\u0644 \u062c\u0647\u0627\u0632";
         const div = document.createElement('div');
@@ -367,16 +324,14 @@ function renderCodesList() {
         div.innerHTML =
             "<div class='code-top'>" +
             "<div><strong style='font-size:14px;'>" + c.code + "</strong> <span style='font-size:12px;color:#475569;'>(" + c.note + " - " + c.type + ")</span></div>" +
-            "<div>" + statusBadge + "</div>" +
-            "</div>" +
+            "<div>" + statusBadge + "</div></div>" +
             "<div style='font-size:11.5px;color:#334155;margin-bottom:3px;'>\ud83d\udcf1 \u0627\u0644\u062c\u0647\u0627\u0632: <b>" + devLabel + "</b></div>" +
             "<div style='font-size:11px;color:#64748b;'>\u0627\u0644\u062d\u0627\u0644\u0629: <b style='color:" + (isActive ? "#16a34a" : "#dc2626") + ";'>" + (isActive ? "\u064a\u0639\u0645\u0644" : "\u0645\u0648\u0642\u0648\u0641") + "</b></div>" +
             "<div class='code-actions'>" +
             "<button class='act-btn' style='background:#0284c7;' onclick=\"copyMember('" + c.code + "')\">\ud83d\udccb \u0646\u0633\u062e</button>" +
             "<button class='act-btn' style='background:" + (isActive ? "#f59e0b" : "#16a34a") + ";' onclick='toggleCodeActive(" + idx + ")'>" + (isActive ? "\u26d4 \u0625\u064a\u0642\u0627\u0641" : "\u2705 \u062a\u0634\u063a\u064a\u0644") + "</button>" +
             "<button class='act-btn' style='background:#7c3aed;' onclick='resetCodeDevice(" + idx + ")'>\ud83d\udd04 \u062a\u0646\u0634\u064a\u0637</button>" +
-            "<button class='act-btn' style='background:#dc2626;' onclick='deleteCode(" + idx + ")'>\ud83d\uddd1\ufe0f \u062d\u0630\u0641</button>" +
-            "</div>";
+            "<button class='act-btn' style='background:#dc2626;' onclick='deleteCode(" + idx + ")'>\ud83d\uddd1\ufe0f \u062d\u0630\u0641</button></div>";
         list.appendChild(div);
     });
 }
