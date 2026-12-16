@@ -19,7 +19,7 @@
       "code": "IQ-632672",
       "note": "مستخدم",
       "type": "monthly",
-      "active": false,
+      "active": true,
       "activatedAt": null
     },
     {
