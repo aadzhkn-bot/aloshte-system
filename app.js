@@ -7,25 +7,33 @@ let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0'
 
 let appConfig = JSON.parse(localStorage.getItem('app_global_config')) || {
     isAppRunning: true,
-    announcement: "تم تصميم التطبيق بواسطة CODE 12",
+    announcement: "\u062a\u0645 \u062a\u0635\u0645\u064a\u0645 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0628\u0648\u0627\u0633\u0637\u0629 CODE 12",
     logoText: "C12",
     contactCaption: "@CODE12",
     contactLink: "https://t.me",
-    appTitle: "علوشي",
+    appTitle: "\u0639\u0644\u0648\u0634\u064a",
     footerText: "CODE 12",
-    footerLink: "",
     codes: []
 };
 
 const govList = [
-    "مثنى", "نجف", "نينوى",
-    "ميسان", "اربيل", "دهوك",
-    "ديالى", "كركوك", "سليمانية",
-    "كربلاء", "صلاح الدين", "قادسية",
-    "بابل", "بغداد", "واسط",
-    "بلد", "بصرة", "ذي قار",
-    "الانبار"
+    "\u0645\u062b\u0646\u0649", "\u0646\u062c\u0641", "\u0646\u064a\u0646\u0648\u0649",
+    "\u0645\u064a\u0633\u0627\u0646", "\u0627\u0631\u0628\u064a\u0644", "\u062f\u0647\u0648\u0643",
+    "\u062f\u064a\u0627\u0644\u0649", "\u0643\u0631\u0643\u0648\u0643", "\u0633\u0644\u064a\u0645\u0627\u0646\u064a\u0629",
+    "\u0643\u0631\u0628\u0644\u0627\u0621", "\u0635\u0644\u0627\u062d \u0627\u0644\u062f\u064a\u0646", "\u0642\u0627\u062f\u0633\u064a\u0629",
+    "\u0628\u0627\u0628\u0644", "\u0628\u063a\u062f\u0627\u062f", "\u0648\u0627\u0633\u0637",
+    "\u0628\u0644\u062f", "\u0628\u0635\u0631\u0629", "\u0630\u064a \u0642\u0627\u0631",
+    "\u0627\u0644\u0627\u0646\u0628\u0627\u0631"
 ];
+
+function getDeviceId() {
+    let id = localStorage.getItem('app_unique_device_id');
+    if (!id) {
+        id = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        localStorage.setItem('app_unique_device_id', id);
+    }
+    return id;
+}
 
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
 
@@ -38,13 +46,10 @@ function exitApplication() {
 }
 
 function openSupportLink() {
-    const link = appConfig.contactLink || "https://t.me";
-    window.open(link, '_blank');
+    window.open(appConfig.contactLink || "https://t.me", '_blank');
 }
-
 function initApp() {
-    const isAdminPage = !!document.getElementById('btnAdminEnter');
-    if (isAdminPage) {
+    if (document.getElementById('btnAdminEnter')) {
         syncConfigFromServer();
         return;
     }
@@ -54,7 +59,7 @@ function initApp() {
     syncConfigFromServer();
     const netText = document.getElementById('netText');
     if (netText) {
-        netText.innerText = typeof AndroidDB !== "undefined" ? "● أوفلاين (شامل)" : "● أونلاين";
+        netText.innerText = typeof AndroidDB !== "undefined" ? "\u25cf \u0623\u0648\u0641\u0644\u0627\u064a\u0646 (\u0634\u0627\u0645\u0644)" : "\u25cf \u0623\u0648\u0646\u0644\u0627\u064a\u0646";
     }
 }
 
@@ -71,25 +76,38 @@ function checkActivationState() {
         lockScreen.style.display = 'flex';
         return;
     }
-    const found = (appConfig.codes || []).find(c => c.code === saved.code && c.active !== false);
-    if (appConfig.codes && appConfig.codes.length > 0 && !found) {
-        localStorage.removeItem('user_activation_data');
-        lockScreen.style.display = 'flex';
-        return;
+    const myDev = getDeviceId();
+    const found = (appConfig.codes || []).find(c => c.code === saved.code);
+    if (appConfig.codes && appConfig.codes.length > 0) {
+        if (!found || found.active === false || (found.deviceId && found.deviceId !== myDev)) {
+            localStorage.removeItem('user_activation_data');
+            lockScreen.style.display = 'flex';
+            return;
+        }
     }
     lockScreen.style.display = 'none';
+}
+
+async function pingUserPresence(codeStr) {
+    try {
+        await fetch(WORKER_API_URL + "/ping", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: codeStr, deviceId: getDeviceId(), ts: Date.now() })
+        });
+    } catch (e) {}
 }
 
 async function verifyActivationCode() {
     const input = document.getElementById('activationCodeInput').value.trim().toUpperCase();
     const errEl = document.getElementById('activationErrorMsg');
     if (!input) {
-        errEl.innerText = "⚠️ أدخل كود التفعيل أولاً";
+        errEl.innerText = "\u0623\u062f\u062e\u0644 \u0643\u0648\u062f \u0627\u0644\u062a\u0641\u0639\u064a\u0644 \u0623\u0648\u0644\u0627\u064b";
         return;
     }
-    errEl.innerText = "⏳ جاري التحقق من الكود...";
+    errEl.innerText = "\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0642\u0642...";
     try {
-        const res = await fetch(`${GH_CONFIG_RAW}?t=${Date.now()}`);
+        const res = await fetch(GH_CONFIG_RAW + "?t=" + Date.now());
         if (res.ok) {
             const data = await res.json();
             appConfig = { ...appConfig, ...data };
@@ -97,50 +115,85 @@ async function verifyActivationCode() {
         }
     } catch (e) {}
 
-    const matched = (appConfig.codes || []).find(c => c.code.toUpperCase() === input && c.active !== false);
+    const matched = (appConfig.codes || []).find(c => c.code.toUpperCase() === input);
     if (!matched) {
-        errEl.innerText = "❌ كود التفعيل غير صحيح أو موقوف";
+        errEl.innerText = "\u0643\u0648\u062f \u0627\u0644\u062a\u0641\u0639\u064a\u0644 \u063a\u064a\u0631 \u0635\u062d\u064a\u062d";
+        return;
+    }
+    if (matched.active === false) {
+        errEl.innerText = "\u0647\u0630\u0627 \u0627\u0644\u0643\u0648\u062f \u0645\u0648\u0642\u0648\u0641 \u0645\u0646 \u0627\u0644\u0625\u062f\u0627\u0631\u0629";
+        return;
+    }
+    const myDev = getDeviceId();
+    if (matched.deviceId && matched.deviceId !== myDev) {
+        errEl.innerText = "\u0627\u0644\u0643\u0648\u062f \u0645\u0633\u062a\u062e\u062f\u0645 \u0639\u0644\u0649 \u062c\u0647\u0627\u0632 \u0622\u062e\u0631\u060c \u062a\u0648\u0627\u0635\u0644 \u0644\u0644\u062a\u0646\u0634\u064a\u0637";
         return;
     }
 
     let durationMs = null;
-    if (matched.type === 'daily') durationMs = 24 * 60 * 60 * 1000;
-    else if (matched.type === 'monthly') durationMs = 30 * 24 * 60 * 60 * 1000;
-    else if (matched.type === 'yearly') durationMs = 365 * 24 * 60 * 60 * 1000;
+    if (matched.type === 'daily') durationMs = 86400000;
+    else if (matched.type === 'monthly') durationMs = 2592000000;
+    else if (matched.type === 'yearly') durationMs = 31536000000;
 
     localStorage.setItem('user_activation_data', JSON.stringify({
         code: matched.code,
         expiresAt: durationMs ? (Date.now() + durationMs) : null
     }));
 
+    pingUserPresence(matched.code);
     errEl.innerText = "";
     document.getElementById('activationLockScreen').style.display = 'none';
-    showToast("✅ تم تفعيل التطبيق بنجاح");
-}async function syncConfigFromServer() {
+    showToast("\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0628\u0646\u062c\u0627\u062d");
+}
+async function syncConfigFromServer() {
     try {
-        const res = await fetch(`${GH_CONFIG_RAW}?t=${Date.now()}`);
+        const res = await fetch(GH_CONFIG_RAW + "?t=" + Date.now());
         if (res.ok) {
             const data = await res.json();
             appConfig = { ...appConfig, ...data };
             localStorage.setItem('app_global_config', JSON.stringify(appConfig));
         }
     } catch (e) {}
+
+    if (document.getElementById('btnAdminEnter')) {
+        try {
+            const pRes = await fetch(WORKER_API_URL + "/pings?t=" + Date.now());
+            if (pRes.ok) {
+                const pData = await pRes.json();
+                if (pData.pings && appConfig.codes) {
+                    let changed = false;
+                    appConfig.codes.forEach(c => {
+                        const info = pData.pings[c.code];
+                        if (info) {
+                            if (!c.deviceId && info.deviceId) { c.deviceId = info.deviceId; changed = true; }
+                            c.lastSeen = info.ts;
+                        }
+                    });
+                    if (changed) saveConfigToServer(true);
+                }
+            }
+        } catch (e) {}
+    } else {
+        const saved = JSON.parse(localStorage.getItem('user_activation_data') || 'null');
+        if (saved && saved.code) pingUserPresence(saved.code);
+    }
+
     applyGlobalConfig();
     checkActivationState();
     if (typeof renderCodesList === 'function') renderCodesList();
 }
 
-async function saveConfigToServer() {
+async function saveConfigToServer(silent = false) {
     localStorage.setItem('app_global_config', JSON.stringify(appConfig));
     applyGlobalConfig();
     const token = localStorage.getItem('gh_admin_token');
     if (!token) {
-        showToast("⚠️ الصق مفتاح GitHub Token بالأعلى أولاً");
+        if (!silent) showToast("\u0627\u0644\u0635\u0642 \u0645\u0641\u062a\u0627\u062d GitHub Token \u0623\u0648\u0644\u0627\u064b");
         return;
     }
     try {
-        const getRes = await fetch(`${GH_CONFIG_API}?t=${Date.now()}`, {
-            headers: { "Authorization": `Bearer ${token}` }
+        const getRes = await fetch(GH_CONFIG_API + "?t=" + Date.now(), {
+            headers: { "Authorization": "Bearer " + token }
         });
         let sha = undefined;
         if (getRes.ok) {
@@ -153,69 +206,56 @@ async function saveConfigToServer() {
         const putRes = await fetch(GH_CONFIG_API, {
             method: "PUT",
             headers: {
-                "Authorization": `Bearer ${token}`,
+                "Authorization": "Bearer " + token,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                message: "Update config via admin panel",
+                message: "Update config",
                 content: encoded,
                 sha: sha
             })
         });
-        if (putRes.ok) {
-            showToast("✅ تم الحفظ في السحابة بنجاح تام");
-        } else {
-            const errData = await putRes.json().catch(() => ({}));
-            showToast("❌ خطأ GitHub: " + (errData.message || putRes.status));
+        if (!silent) {
+            if (putRes.ok) showToast("\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0648\u0627\u0644\u062a\u062d\u062f\u064a\u062b \u0628\u0646\u062c\u0627\u062d");
+            else showToast("\u062a\u0623\u0643\u062f \u0645\u0646 \u0635\u0644\u0627\u062d\u064a\u0629 Token");
         }
     } catch (e) {
-        showToast("⚠️ تعذر الاتصال بالإنترنت");
+        if (!silent) showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
     }
 }
 
-function saveBrandAndSettings() {
-    appConfig.logoText = document.getElementById('logoInput').value.trim() || "C12";
-    appConfig.announcement = document.getElementById('announcementInput').value.trim();
-    appConfig.contactCaption = document.getElementById('contactCaptionInput').value.trim();
-    appConfig.contactLink = document.getElementById('contactLinkInput').value.trim();
+function updateSingleField(key, inputId) {
+    const val = document.getElementById(inputId).value.trim();
+    appConfig[key] = val;
     saveConfigToServer();
 }
-
 function applyGlobalConfig() {
     const isAdminPage = !!document.getElementById('btnAdminEnter');
     const suspendScreen = document.getElementById('appSuspendedScreen');
-
     if (!isAdminPage && appConfig.isAppRunning === false) {
         if (suspendScreen) suspendScreen.style.display = 'flex';
         return;
     } else if (suspendScreen) {
         suspendScreen.style.display = 'none';
     }
-
     const bar = document.getElementById('globalAnnouncementBar');
     const marqueeText = document.getElementById('marqueeTextContent');
     if (bar && marqueeText) {
         bar.style.display = 'block';
-        marqueeText.innerText = appConfig.announcement || "تم تصميم التطبيق بواسطة CODE 12";
+        marqueeText.innerText = appConfig.announcement || "\u062a\u0645 \u062a\u0635\u0645\u064a\u0645 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0628\u0648\u0627\u0633\u0637\u0629 CODE 12";
     }
-
     const captionEl = document.getElementById('lockContactCaption');
-    if (captionEl) {
-        captionEl.innerText = appConfig.contactCaption || "@CODE12";
-    }
+    if (captionEl) captionEl.innerText = appConfig.contactCaption || "@CODE12";
 
     const logoText = appConfig.logoText || "C12";
     ['appLogoBadge', 'resultsLogoBadge', 'detailsLogoBadge', 'lockLogoBadge', 'marqueeLogoBadge'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerText = logoText;
     });
-
     const titleEl = document.getElementById('appMainTitle');
     const footerEl = document.getElementById('footerBrandText');
     if (titleEl && appConfig.appTitle) titleEl.innerText = appConfig.appTitle;
-    if (footerEl && appConfig.footerText) {
-        footerEl.innerText = appConfig.footerText;
-    }
+    if (footerEl && appConfig.footerText) footerEl.innerText = appConfig.footerText;
 }
 
 function setGlobalAppPower(status) {
@@ -224,12 +264,25 @@ function setGlobalAppPower(status) {
 }
 
 function generateNewCode() {
-    const note = document.getElementById('newCodeNote').value.trim() || "مستخدم";
+    const note = document.getElementById('newCodeNote').value.trim() || "User";
     const type = document.getElementById('newCodeDuration').value;
     const randomCode = "IQ-" + Math.floor(100000 + Math.random() * 900000);
     appConfig.codes = appConfig.codes || [];
-    appConfig.codes.unshift({ code: randomCode, note, type, active: true, activatedAt: null });
+    appConfig.codes.unshift({ code: randomCode, note: note, type: type, active: true, deviceId: null, lastSeen: null });
     document.getElementById('newCodeNote').value = '';
+    renderCodesList();
+    saveConfigToServer();
+}
+
+function toggleCodeActive(index) {
+    appConfig.codes[index].active = (appConfig.codes[index].active === false) ? true : false;
+    renderCodesList();
+    saveConfigToServer();
+}
+
+function resetCodeDevice(index) {
+    appConfig.codes[index].deviceId = null;
+    appConfig.codes[index].active = true;
     renderCodesList();
     saveConfigToServer();
 }
@@ -244,19 +297,38 @@ function renderCodesList() {
     const list = document.getElementById('codesList');
     if (!list) return;
     list.innerHTML = '';
+    const now = Date.now();
     (appConfig.codes || []).forEach((c, idx) => {
+        const isActive = c.active !== false;
+        const isOnline = c.lastSeen && (now - c.lastSeen) < 300000;
+        let statusBadge = "<span style='color:#64748b;font-size:11px;font-weight:800;'>\u23f3 \u0644\u0645 \u064a\u064f\u0641\u0639\u0651\u0644</span>";
+        if (isOnline) {
+            statusBadge = "<span style='color:#16a34a;font-size:11px;font-weight:800;'>\ud83d\udfe2 \u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646</span>";
+        } else if (c.deviceId || c.lastSeen) {
+            statusBadge = "<span style='color:#2563eb;font-size:11px;font-weight:800;'>\u26aa \u0645\u0641\u0639\u0651\u0644 (\u063a\u064a\u0631 \u0645\u062a\u0635\u0644)</span>";
+        }
+
         const div = document.createElement('div');
-        div.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:6px;font-size:13px;";
-        div.innerHTML = `<div><strong>${c.code}</strong> (${c.note}) - <small>${c.type}</small></div>
-                         <div><button onclick="copyMember('${c.code}')" style="margin-left:5px;">📋</button>
-                         <button onclick="deleteCode(${idx})" style="color:red;">🗑️</button></div>`;
+        div.className = 'code-item';
+        div.style.borderColor = isActive ? '#cbd5e1' : '#fca5a5';
+        div.innerHTML =
+            "<div class='code-top'>" +
+            "<div><strong style='font-size:14px;'>" + c.code + "</strong> <span style='font-size:12px;color:#475569;'>(" + c.note + " - " + c.type + ")</span></div>" +
+            "<div>" + statusBadge + "</div>" +
+            "</div>" +
+            "<div style='font-size:11px;color:#64748b;'>\u0627\u0644\u062c\u0647\u0627\u0632: <b>" + (c.deviceId || "\u0645\u0641\u062a\u0648\u062d \u0644\u0623\u0648\u0644 \u062c\u0647\u0627\u0632") + "</b> | \u0627\u0644\u062d\u0627\u0644\u0629: <b style='color:" + (isActive ? "#16a34a" : "#dc2626") + ";'>" + (isActive ? "\u064a\u0639\u0645\u0644" : "\u0645\u0648\u0642\u0648\u0641") + "</b></div>" +
+            "<div class='code-actions'>" +
+            "<button class='act-btn' style='background:#0284c7;' onclick=\"copyMember('" + c.code + "')\">\ud83d\udccb \u0646\u0633\u062e</button>" +
+            "<button class='act-btn' style='background:" + (isActive ? "#f59e0b" : "#16a34a") + ";' onclick='toggleCodeActive(" + idx + ")'>" + (isActive ? "\u26d4 \u0625\u064a\u0642\u0627\u0641" : "\u2705 \u062a\u0634\u063a\u064a\u0644") + "</button>" +
+            "<button class='act-btn' style='background:#7c3aed;' onclick='resetCodeDevice(" + idx + ")'>\ud83d\udd04 \u062a\u0646\u0634\u064a\u0637</button>" +
+            "<button class='act-btn' style='background:#dc2626;' onclick='deleteCode(" + idx + ")'>\ud83d\uddd1\ufe0f \u062d\u0630\u0641</button>" +
+            "</div>";
         list.appendChild(div);
     });
 }
-
 function updateChallengeBadge() {
     const b = document.getElementById('searchCounterBadge');
-    if (b) b.innerText = `عمليات البحث: ${searchCount}`;
+    if (b) b.innerText = "\u0639\u0645\u0644\u064a\u0627\u062a \u0627\u0644\u0628\u062d\u062b: " + searchCount;
 }
 
 function renderGovButtons() {
@@ -276,11 +348,11 @@ function selectGov(gov, btnEl) {
     selectedGov = gov;
     document.querySelectorAll('.gov-chip').forEach(b => b.classList.remove('active'));
     if (gov === 'ALL') {
-        document.getElementById('activeGovLabel').innerText = '🌍 بحث عام في كافة المحافظات (أي فرد)';
+        document.getElementById('activeGovLabel').innerText = "\u0628\u062d\u062b \u0639\u0627\u0645 \u0641\u064a \u0643\u0627\u0641\u0629 \u0627\u0644\u0645\u062d\u0627\u0641\u0638\u0627\u062a";
         document.getElementById('clearGovBtn').style.display = 'none';
     } else {
         if (btnEl) btnEl.classList.add('active');
-        document.getElementById('activeGovLabel').innerText = `📍 المحافظة المختارة: ${gov}`;
+        document.getElementById('activeGovLabel').innerText = "\u0627\u0644\u0645\u062d\u0627\u0641\u0638\u0629: " + gov;
         document.getElementById('clearGovBtn').style.display = 'inline';
     }
 }
@@ -310,16 +382,11 @@ async function executeSearch() {
     const grid = document.getElementById('resultsGrid');
 
     if (!nameVal && !rationVal && !centerVal) {
-        showToast("⚠️ اكتب الاسم أو رقم البطاقة أو مركز التموين");
+        showToast("\u0627\u0643\u062a\u0628 \u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0631\u0642\u0645 \u0627\u0644\u0628\u0637\u0627\u0642\u0629");
         return;
     }
 
-    let q = "";
-    if (nameVal) q = nameVal;
-    else if (rationVal && centerVal) q = `${rationVal} ${centerVal}`;
-    else if (rationVal) q = rationVal;
-    else q = centerVal;
-
+    let q = nameVal || (rationVal && centerVal ? rationVal + " " + centerVal : (rationVal || centerVal));
     searchCount++;
     localStorage.setItem('search_challenge_count', searchCount);
     updateChallengeBadge();
@@ -327,8 +394,7 @@ async function executeSearch() {
     document.getElementById('homeView').style.display = 'none';
     document.getElementById('detailsView').style.display = 'none';
     document.getElementById('resultsView').style.display = 'flex';
-
-    countEl.innerText = "⏳ جاري البحث...";
+    countEl.innerText = "\u062c\u0627\u0631\u064a \u0627\u0644\u0628\u062d\u062b...";
     grid.innerHTML = '';
 
     setTimeout(async () => {
@@ -337,7 +403,7 @@ async function executeSearch() {
             if (typeof AndroidDB !== "undefined") {
                 res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
             } else {
-                const response = await fetch(`${WORKER_API_URL}?gov=${encodeURIComponent(selectedGov)}&q=${encodeURIComponent(q)}`);
+                const response = await fetch(WORKER_API_URL + "?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(q));
                 const result = await response.json();
                 res = result.data || [];
             }
@@ -345,10 +411,9 @@ async function executeSearch() {
             if (nameVal && rationVal) res = res.filter(r => (r.ration_no || '').startsWith(rationVal));
             if (nameVal && centerVal) res = res.filter(r => (r.rc_no || '') === centerVal);
 
-            countEl.innerText = `(${res.length}) نتيجة`;
-
+            countEl.innerText = "(" + res.length + ") \u0646\u062a\u064a\u062c\u0629";
             if (res.length === 0) {
-                grid.innerHTML = `<div style="text-align:center; padding:30px; color:#64748b; font-weight:800; font-size:15px;">لا توجد نتائج مطابقة، اضغط (بحث جديد)</div>`;
+                grid.innerHTML = "<div style='text-align:center;padding:30px;color:#64748b;font-weight:800;'>\u0644\u0627 \u062a\u0648\u062c\u062f \u0646\u062a\u0627\u0626\u062c</div>";
                 return;
             }
 
@@ -364,34 +429,29 @@ async function executeSearch() {
 
                 const card = document.createElement('div');
                 card.className = 'result-card';
-                card.innerHTML = `
-                    <div class="res-top">
-                        <span class="res-name">${name}</span>
-                        <span class="res-gov">${p.gov || '-'}</span>
-                    </div>
-                    <div class="res-meta">
-                        <div><span>المواليد:</span> <strong>${p.birth_year || '-'}</strong></div>
-                        <div><span>اسم الأم:</span> <strong>${mother}</strong></div>
-                        <div><span>رقم العائلة:</span> <strong>${p.ration_no || '-'}</strong></div>
-                        <div><span>رقم المركز:</span> <strong>${p.rc_no || '-'}</strong></div>
-                        <div class="full-row"><span>اسم مركز التموين:</span> <strong>${centerName}</strong></div>
-                        <div><span>عدد الأفراد:</span> <strong>${famCount}</strong></div>
-                        <div><span>المحلة/الزقاق/الدار:</span> <strong>${p.mahalla || '-'}/${p.zuqaq || '-'}/${p.dar || '-'}</strong></div>
-                    </div>
-                `;
+                card.innerHTML =
+                    "<div class='res-top'><span class='res-name'>" + name + "</span><span class='res-gov'>" + (p.gov || '-') + "</span></div>" +
+                    "<div class='res-meta'>" +
+                    "<div><span>\u0627\u0644\u0645\u0648\u0627\u0644\u064a\u062f:</span> <strong>" + (p.birth_year || '-') + "</strong></div>" +
+                    "<div><span>\u0627\u0644\u0623\u0645:</span> <strong>" + mother + "</strong></div>" +
+                    "<div><span>\u0627\u0644\u0639\u0627\u0626\u0644\u0629:</span> <strong>" + (p.ration_no || '-') + "</strong></div>" +
+                    "<div><span>\u0627\u0644\u0645\u0631\u0643\u0632:</span> <strong>" + (p.rc_no || '-') + "</strong></div>" +
+                    "<div class='full-row'><span>\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0645\u0648\u064a\u0646:</span> <strong>" + centerName + "</strong></div>" +
+                    "<div><span>\u0627\u0644\u0623\u0641\u0631\u0627\u062f:</span> <strong>" + famCount + "</strong></div>" +
+                    "<div><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + (p.mahalla || '-') + "/" + (p.zuqaq || '-') + "/" + (p.dar || '-') + "</strong></div>" +
+                    "</div>";
                 const btn = document.createElement('button');
                 btn.className = 'btn-details';
-                btn.innerText = `📋 عرض التفاصيل وبطاقات العائلة (${famCount})`;
+                btn.innerText = "\u0639\u0631\u0636 \u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644 (" + famCount + ")";
                 btn.onclick = () => openDetails(p, famMembers);
                 card.appendChild(btn);
                 grid.appendChild(card);
             });
         } catch (err) {
-            countEl.innerText = "⚠️ تعذر البحث، تأكد من قاعدة البيانات";
+            countEl.innerText = "\u062a\u0639\u0630\u0631 \u0627\u0644\u0628\u062d\u062b";
         }
     }, 50);
 }
-
 async function openDetails(p, cachedFam = []) {
     document.getElementById('resultsView').style.display = 'none';
     document.getElementById('detailsView').style.display = 'flex';
@@ -401,26 +461,22 @@ async function openDetails(p, cachedFam = []) {
         if (typeof AndroidDB !== "undefined") {
             fam = JSON.parse(AndroidDB.getFamily(p.ration_no || '', p.gov || '', p.rc_no || '') || "[]");
         } else {
-            const response = await fetch(`${WORKER_API_URL}?ration=${encodeURIComponent(p.ration_no || '')}&gov=${encodeURIComponent(p.gov || '')}&rc=${encodeURIComponent(p.rc_no || '')}`);
+            const response = await fetch(WORKER_API_URL + "?ration=" + encodeURIComponent(p.ration_no || '') + "&gov=" + encodeURIComponent(p.gov || '') + "&rc=" + encodeURIComponent(p.rc_no || ''));
             const result = await response.json();
             fam = result.data || [];
         }
     }
 
     const centerName = cleanName(p.location) || '-';
-    document.getElementById('familySummaryCard').innerHTML = `
-        <div class="res-top">
-            <span class="res-name">عائلة: ${cleanName(p.full_name)}</span>
-            <span class="res-gov">${p.gov || '-'}</span>
-        </div>
-        <div class="res-meta" style="margin-bottom:0;">
-            <div><span>رقم العائلة:</span> <strong>${p.ration_no || '-'}</strong></div>
-            <div><span>رقم المركز:</span> <strong>${p.rc_no || '-'}</strong></div>
-            <div class="full-row"><span>اسم مركز التموين:</span> <strong>${centerName}</strong></div>
-            <div><span>عدد الأفراد:</span> <strong>${fam.length}</strong></div>
-            <div><span>العنوان:</span> <strong>م ${p.mahalla || '-'} / ز ${p.zuqaq || '-'} / د ${p.dar || '-'}</strong></div>
-        </div>
-    `;
+    document.getElementById('familySummaryCard').innerHTML =
+        "<div class='res-top'><span class='res-name'>" + cleanName(p.full_name) + "</span><span class='res-gov'>" + (p.gov || '-') + "</span></div>" +
+        "<div class='res-meta' style='margin-bottom:0;'>" +
+        "<div><span>\u0627\u0644\u0639\u0627\u0626\u0644\u0629:</span> <strong>" + (p.ration_no || '-') + "</strong></div>" +
+        "<div><span>\u0627\u0644\u0645\u0631\u0643\u0632:</span> <strong>" + (p.rc_no || '-') + "</strong></div>" +
+        "<div class='full-row'><span>\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0645\u0648\u064a\u0646:</span> <strong>" + centerName + "</strong></div>" +
+        "<div><span>\u0627\u0644\u0623\u0641\u0631\u0627\u062f:</span> <strong>" + fam.length + "</strong></div>" +
+        "<div><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + (p.mahalla || '-') + "/" + (p.zuqaq || '-') + "/" + (p.dar || '-') + "</strong></div>" +
+        "</div>";
 
     const famGrid = document.getElementById('familyGrid');
     famGrid.innerHTML = '';
@@ -428,40 +484,44 @@ async function openDetails(p, cachedFam = []) {
     fam.forEach((m, idx) => {
         const mName = cleanName(m.full_name);
         const mMother = cleanName(m.mother_full) || '-';
-        const shareText = `الاسم: ${mName}\nاسم الأم: ${mMother}\nالمواليد: ${m.birth_year || '-'}\nالمحافظة: ${m.gov || '-'}\nرقم العائلة: ${m.ration_no || '-'}\nمركز التموين: ${m.rc_no || '-'} (${centerName})\nالعنوان: محلة ${m.mahalla || '-'} / زقاق ${m.zuqaq || '-'} / دار ${m.dar || '-'}`;
+        const shareText = mName + " | " + mMother + " | " + (m.birth_year || '-') + " | " + (m.gov || '-') + " | " + (m.ration_no || '-');
 
         const card = document.createElement('div');
         card.className = 'member-card';
-        card.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:16.5px; color:#0f172a;">${idx + 1}. ${mName}</strong>
-                <span style="background:#eff6ff; color:#1a66ff; padding:3px 11px; border-radius:50px; font-size:13px; font-weight:800;">تولد: ${m.birth_year || '-'}</span>
-            </div>
-            <div style="font-size:14.5px; color:#1e293b; margin-top:6px;">
-                👩 اسم الأم: <strong>${mMother}</strong>
-            </div>
-            <div style="font-size:13px; color:#64748b; margin-top:4px;">
-                العمل: <b>${m.job || '-'}</b> | الحالة: <b>${m.status || '-'}</b> | التسلسل: <b>${m.seq_no || '-'}</b>
-            </div>
-            <div class="member-actions">
-                <button class="btn-copy" onclick="copyMember(\`${shareText}\`)">📋 نسخ البطاقة</button>
-                <button class="btn-share" onclick="shareMember(\`${shareText}\`)">📤 مشاركة</button>
-            </div>
-        `;
+        card.innerHTML =
+            "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
+            "<strong style='font-size:16.5px;color:#0f172a;'>" + (idx + 1) + ". " + mName + "</strong>" +
+            "<span style='background:#eff6ff;color:#1a66ff;padding:3px 11px;border-radius:50px;font-size:13px;font-weight:800;'>" + (m.birth_year || '-') + "</span>" +
+            "</div>" +
+            "<div style='font-size:14.5px;color:#1e293b;margin-top:6px;'>\u0627\u0644\u0623\u0645: <strong>" + mMother + "</strong></div>" +
+            "<div style='font-size:13px;color:#64748b;margin-top:4px;'>" + (m.job || '-') + " | " + (m.status || '-') + " | " + (m.seq_no || '-') + "</div>";
+
+        const actions = document.createElement('div');
+        actions.className = 'member-actions';
+        const btnC = document.createElement('button');
+        btnC.className = 'btn-copy';
+        btnC.innerText = "\u0646\u0633\u062e";
+        btnC.onclick = () => copyMember(shareText);
+        const btnS = document.createElement('button');
+        btnS.className = 'btn-share';
+        btnS.innerText = "\u0645\u0634\u0627\u0631\u0643\u0629";
+        btnS.onclick = () => shareMember(shareText);
+        actions.appendChild(btnC);
+        actions.appendChild(btnS);
+        card.appendChild(actions);
         famGrid.appendChild(card);
     });
 }
 
 function copyMember(text) {
-    navigator.clipboard.writeText(text).then(() => showToast("✅ تم نسخ بطاقة الفرد"));
+    navigator.clipboard.writeText(text).then(() => showToast("\u062a\u0645 \u0627\u0644\u0646\u0633\u062e"));
 }
 
 function shareMember(text) {
     if (navigator.share) {
-        navigator.share({ title: 'بيانات الفرد', text: text }).catch(() => {});
+        navigator.share({ title: 'Data', text: text }).catch(() => {});
     } else {
         copyMember(text);
-        showToast("✅ تم النسخ للمشاركة");
     }
 }
 
