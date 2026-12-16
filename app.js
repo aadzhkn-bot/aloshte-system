@@ -1,6 +1,7 @@
-const WORKER_API_URL = "https://workers.dev";
-const GH_CONFIG_API = "https://github.com";
-const GH_CONFIG_RAW = "https://githubusercontent.com";
+const WORKER_API_URL = atob("aHR0cHM6Ly9hbG9zaHRlLWFwaS5hYWR6aGtuLndvcmtlcnMuZGV2");
+const GH_CONFIG_API = atob("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9hYWR6aGtuLWJvdC9hbG9zaHRlLXN5c3RlbS9jb250ZW50cy9jb25maWcuanNvbg==");
+const GH_CONFIG_RAW = atob("aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2FhZHpoa24tYm90L2Fsb3NodGUtc3lzdGVtL21haW4vY29uZmlnLmpzb24=");
+
 let selectedGov = "ALL";
 let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0');
 
