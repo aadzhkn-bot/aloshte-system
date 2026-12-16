@@ -1,5 +1,5 @@
 const CLOUD_SYNC_URL = atob("aHR0cHM6Ly9hbG9zaHRlLXN5c3RlbS5hYWR6aGtuLndvcmtlcnMuZGV2");
-const WORKER_API_URL = CLOUD_SYNC_URL;
+const WORKER_API_URL = atob("aHR0cHM6Ly9hbG9zaHRlLWFwaS5hYWR6aGtuLndvcmtlcnMuZGV2");
 
 let selectedGov = "ALL";
 let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0');
@@ -271,7 +271,6 @@ function setGlobalAppPower(status) {
     appConfig.isAppRunning = status;
     saveConfigToServer();
 }
-
 function generateNewCode() {
     const note = document.getElementById('newCodeNote').value.trim() || "User";
     const type = document.getElementById('newCodeDuration').value;
