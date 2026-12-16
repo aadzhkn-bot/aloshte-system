@@ -15,22 +15,6 @@
       "active": true,
       "activatedAt": null,
       "deviceId": null
-    },
-    {
-      "code": "IQ-632672",
-      "note": "مستخدم",
-      "type": "monthly",
-      "active": true,
-      "activatedAt": null,
-      "deviceId": null
-    },
-    {
-      "code": "IQ-255423",
-      "note": "مستخدم",
-      "type": "daily",
-      "active": true,
-      "activatedAt": null,
-      "deviceId": null
     }
   ]
 }
