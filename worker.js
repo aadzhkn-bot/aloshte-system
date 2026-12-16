@@ -48,55 +48,62 @@ export default {
           headers: { ...cors, "Content-Type": "application/json" }
         });
       }
+
+      // البحث الأونلاين واستخراج بطاقات العائلة من قاعدة البيانات
+      const tblRow = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('app_settings', '_cf_KV', 'sqlite_sequence') LIMIT 1"
+      ).first().catch(() => null);
+
+      if (tblRow && tblRow.name) {
+        const tbl = tblRow.name;
+        const ration = (url.searchParams.get("ration") || "").trim();
+        const q = (url.searchParams.get("q") || "").trim();
+        const gov = (url.searchParams.get("gov") || "ALL").trim();
+        const rc = (url.searchParams.get("rc") || "").trim();
+
+        if (ration) {
+          let sql = `SELECT * FROM "${tbl}" WHERE ration_no = ?`;
+          const params = [ration];
+          if (gov && gov !== "ALL") { sql += " AND gov = ?"; params.push(gov); }
+          if (rc) { sql += " AND rc_no = ?"; params.push(rc); }
+          sql += " LIMIT 50";
+          const { results } = await env.DB.prepare(sql).bind(...params).all().catch(() => ({ results: [] }));
+          return new Response(JSON.stringify({ success: true, data: results || [] }), {
+            headers: { ...cors, "Content-Type": "application/json" }
+          });
+        }
+
+        if (q) {
+          const conditions = [];
+          const params = [];
+          if (gov && gov !== "ALL") {
+            conditions.push("gov = ?");
+            params.push(gov);
+          }
+          if (/^\d+$/.test(q)) {
+            conditions.push("(ration_no LIKE ? OR rc_no = ?)");
+            params.push(q + "%", q);
+          } else if (/^\d+\s+\d+$/.test(q)) {
+            const parts = q.split(/\s+/);
+            conditions.push("(ration_no LIKE ? AND rc_no = ?)");
+            params.push(parts[0] + "%", parts[1]);
+          } else {
+            q.split(/\s+/).forEach(w => {
+              conditions.push("full_name LIKE ?");
+              params.push("%" + w + "%");
+            });
+          }
+          const whereClause = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
+          const sql = `SELECT * FROM "${tbl}" ${whereClause} LIMIT 50`;
+          const { results } = await env.DB.prepare(sql).bind(...params).all().catch(() => ({ results: [] }));
+          return new Response(JSON.stringify({ success: true, data: results || [] }), {
+            headers: { ...cors, "Content-Type": "application/json" }
+          });
+        }
+      }
     }
 
-    // تخزين احتياطي فوري في كاش Cloudflare العالمي إذا لم تُربط D1 بعد
-    const cache = caches.default;
-    const cacheKey = new Request("https://aloshte-cloud-store.internal");
-
-    if (url.pathname === "/config") {
-      if (request.method === "GET") {
-        const cached = await cache.match(cacheKey);
-        const val = cached ? await cached.json() : null;
-        return new Response(JSON.stringify({ success: true, config: val }), {
-          headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" }
-        });
-      }
-      if (request.method === "POST") {
-        const body = await request.json();
-        await cache.put(cacheKey, new Response(JSON.stringify(body.config), {
-          headers: { "Content-Type": "application/json", "Cache-Control": "max-age=31536000" }
-        }));
-        return new Response(JSON.stringify({ success: true }), {
-          headers: { ...cors, "Content-Type": "application/json" }
-        });
-      }
-    }
-
-    if (url.pathname === "/checkin" && request.method === "POST") {
-      const body = await request.json();
-      const cached = await cache.match(cacheKey);
-      let cfg = cached ? await cached.json() : { isAppRunning: true, codes: [] };
-      cfg.codes = cfg.codes || [];
-      let found = cfg.codes.find(c => c.code === body.code);
-      if (!found && body.code) {
-        found = { code: body.code, note: "مفعل", type: "lifetime", active: true };
-        cfg.codes.unshift(found);
-      }
-      if (found) {
-        if (!found.deviceId) found.deviceId = body.deviceId;
-        found.deviceName = body.deviceName;
-        found.lastSeen = Date.now();
-        await cache.put(cacheKey, new Response(JSON.stringify(cfg), {
-          headers: { "Content-Type": "application/json", "Cache-Control": "max-age=31536000" }
-        }));
-      }
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...cors, "Content-Type": "application/json" }
-      });
-    }
-
-    return new Response(JSON.stringify({ success: true }), {
+    return new Response(JSON.stringify({ success: true, data: [] }), {
       headers: { ...cors, "Content-Type": "application/json" }
     });
   }
