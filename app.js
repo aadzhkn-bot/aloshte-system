@@ -463,20 +463,35 @@ async function executeSearch() {
             if (typeof AndroidDB !== "undefined") {
                 res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
             } else {
-                const buildVariants = (txt) => {
-                    const v1 = txt.replace(/(^|\s)\u0627/g, '$1\u0623').replace(/\u0647(\s|$)/g, '\u0629$1');
-                    const v2 = txt.replace(/(^|\s)\u0627/g, '$1\u0625');
-                    const v3 = txt.replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\u0629/g, '\u0647');
-                    return [...new Set([txt, v1, v2, v3])];
-                };
+                const normAr = (s) => (s || '').replace(/[\u0622\u0623\u0625]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064a').replace(/\s+/g, ' ').trim();
+                const words = normAr(q).split(' ').filter(Boolean);
+                const queriesToTry = [q];
 
-                const variants = nameVal ? buildVariants(q) : [q];
-                for (const variantQ of variants) {
-                    const apiUrl = WORKER_API_URL + "/?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(variantQ);
+                if (nameVal && words.length >= 2) {
+                    const withHamza = q.replace(/(^|\s)\u0627/g, '$1\u0623').replace(/\u0647(\s|$)/g, '\u0629$1');
+                    queriesToTry.push(withHamza);
+                    queriesToTry.push(words[0] + " " + words[words.length - 1]);
+                    if (words.length >= 3) {
+                        queriesToTry.push(words[1] + " " + words[2]);
+                        queriesToTry.push(words[words.length - 1]);
+                    }
+                }
+
+                for (const tryQ of [...new Set(queriesToTry)]) {
+                    const apiUrl = WORKER_API_URL + "/?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(tryQ);
                     const response = await fetch(apiUrl);
                     const result = await response.json();
-                    res = result.data || result.results || [];
-                    if (res.length > 0) break;
+                    let list = result.data || result.results || [];
+                    if (nameVal && words.length > 0 && list.length > 0) {
+                        list = list.filter(r => {
+                            const fn = normAr(r.full_name);
+                            return words.every(w => fn.includes(w));
+                        });
+                    }
+                    if (list.length > 0) {
+                        res = list;
+                        break;
+                    }
                 }
             }
 
