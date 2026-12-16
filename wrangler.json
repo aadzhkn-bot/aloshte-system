@@ -1,5 +1,12 @@
 {
-  "name": "aloshte-api",
+  "name": "aloshte-system",
   "main": "worker.js",
-  "compatibility_date": "2024-01-01"
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aloshte-db-2",
+      "database_id": "b1cbfb0c-4ad8-4224-8758-8c00357690a9"
+    }
+  ]
 }
