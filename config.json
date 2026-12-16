@@ -7,14 +7,5 @@
   "appTitle": "علوشي",
   "footerText": "CODE 12",
   "footerLink": "",
-  "codes": [
-    {
-      "code": "IQ-325447",
-      "note": "مستخدم",
-      "type": "monthly",
-      "active": true,
-      "activatedAt": null,
-      "deviceId": null
-    }
-  ]
+  "codes": []
 }
