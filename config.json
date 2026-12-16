@@ -47,14 +47,6 @@
       "active": true,
       "activatedAt": null,
       "deviceId": null
-    },
-    {
-      "code": "IQ-871481",
-      "note": "مستخدم",
-      "type": "lifetime",
-      "active": true,
-      "activatedAt": null,
-      "deviceId": null
     }
   ]
 }
