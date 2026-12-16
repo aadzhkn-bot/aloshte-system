@@ -40,21 +40,41 @@ async function getRealDeviceInfo() {
     let model = "";
     try {
         if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-            const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']);
-            if (hints.model) model = hints.model.trim();
+            const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']);
+            if (hints.model && hints.model.trim() !== "" && hints.model.trim() !== "K") {
+                model = hints.model.trim();
+            } else if (hints.platform) {
+                model = hints.platform + (hints.platformVersion ? " " + hints.platformVersion.split('.')[0] : "");
+            }
         }
     } catch (e) {}
 
     if (!model || model === "K") {
         const ua = navigator.userAgent || "";
         const m = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
-        if (m && m[1] && m[1].trim() !== "K") model = m[1].replace(/Build\/.*/i, '').trim();
-        else if (/iPhone/i.test(ua)) model = "iPhone";
-        else if (/iPad/i.test(ua)) model = "iPad";
-        else if (/Windows/i.test(ua)) model = "Windows PC";
-        else model = "Android Phone";
+        if (m && m[1] && m[1].trim() !== "K") {
+            model = m[1].replace(/Build\/.*/i, '').trim();
+        } else if (/iPhone/i.test(ua)) {
+            model = "iPhone";
+        } else if (/iPad/i.test(ua)) {
+            model = "iPad";
+        } else if (/Android/i.test(ua)) {
+            const ver = ua.match(/Android\s([\d.]+)/i);
+            model = "Android" + (ver ? " " + ver[1] : " Phone");
+        } else {
+            model = "PC Browser";
+        }
     }
     return { id: id, name: model + " (" + id + ")" };
+}
+
+function normalizeArabic(str) {
+    return (str || '')
+        .replace(/[\u0622\u0623\u0625]/g, '\u0627')
+        .replace(/\u0629/g, '\u0647')
+        .replace(/\u0649/g, '\u064a')
+        .replace(/\s+/g, ' ')
+        .trim();
 }
 
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
@@ -419,9 +439,19 @@ async function executeSearch() {
             if (typeof AndroidDB !== "undefined") {
                 res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
             } else {
-                const response = await fetch(WORKER_API_URL + "?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(q));
+                const words = normalizeArabic(nameVal).split(' ').filter(Boolean);
+                const apiQ = words.length > 1 ? (words[0] + " " + words[1]) : q;
+                const apiUrl = WORKER_API_URL + "/?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(apiQ);
+                const response = await fetch(apiUrl);
                 const result = await response.json();
-                res = result.data || [];
+                res = result.data || result.results || [];
+
+                if (words.length > 0 && res.length > 0) {
+                    res = res.filter(r => {
+                        const fn = normalizeArabic(r.full_name);
+                        return words.every(w => fn.includes(w));
+                    });
+                }
             }
 
             if (nameVal && rationVal) res = res.filter(r => (r.ration_no || '').startsWith(rationVal));
