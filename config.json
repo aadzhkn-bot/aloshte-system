@@ -40,14 +40,14 @@
       "code": "IQ-813007",
       "note": "مستخدم",
       "type": "lifetime",
-      "active": true,
+      "active": false,
       "activatedAt": null
     },
     {
       "code": "IQ-871481",
       "note": "مستخدم",
       "type": "lifetime",
-      "active": true,
+      "active": false,
       "activatedAt": null
     }
   ]
