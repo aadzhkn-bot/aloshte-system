@@ -116,8 +116,7 @@ async function verifyActivationCode() {
     errEl.innerText = "";
     document.getElementById('activationLockScreen').style.display = 'none';
     showToast("✅ تم تفعيل التطبيق بنجاح");
-}
-async function syncConfigFromServer() {
+}async function syncConfigFromServer() {
     try {
         const res = await fetch(`${GH_CONFIG_RAW}?t=${Date.now()}`);
         if (res.ok) {
@@ -141,26 +140,34 @@ async function saveConfigToServer() {
     }
     try {
         const getRes = await fetch(`${GH_CONFIG_API}?t=${Date.now()}`, {
-            headers: { "Authorization": `token ${token}` }
+            headers: { "Authorization": `Bearer ${token}` }
         });
-        const fileData = await getRes.json();
+        let sha = undefined;
+        if (getRes.ok) {
+            const fileData = await getRes.json();
+            sha = fileData.sha;
+        }
         const jsonStr = JSON.stringify(appConfig, null, 2);
         const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
 
         const putRes = await fetch(GH_CONFIG_API, {
             method: "PUT",
             headers: {
-                "Authorization": `token ${token}`,
+                "Authorization": `Bearer ${token}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
                 message: "Update config via admin panel",
                 content: encoded,
-                sha: fileData.sha
+                sha: sha
             })
         });
-        if (putRes.ok) showToast("✅ تم الحفظ في السحابة بنجاح تام");
-        else showToast("⚠️ تأكد من صلاحية Token أو ملف config.json");
+        if (putRes.ok) {
+            showToast("✅ تم الحفظ في السحابة بنجاح تام");
+        } else {
+            const errData = await putRes.json().catch(() => ({}));
+            showToast("❌ خطأ GitHub: " + (errData.message || putRes.status));
+        }
     } catch (e) {
         showToast("⚠️ تعذر الاتصال بالإنترنت");
     }
@@ -246,6 +253,7 @@ function renderCodesList() {
         list.appendChild(div);
     });
 }
+
 function updateChallengeBadge() {
     const b = document.getElementById('searchCounterBadge');
     if (b) b.innerText = `عمليات البحث: ${searchCount}`;
