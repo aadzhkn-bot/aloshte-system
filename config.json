@@ -12,14 +12,14 @@
       "code": "IQ-325447",
       "note": "مستخدم",
       "type": "monthly",
-      "active": true,
+      "active": false,
       "activatedAt": null
     },
     {
       "code": "IQ-632672",
       "note": "مستخدم",
       "type": "monthly",
-      "active": true,
+      "active": false,
       "activatedAt": null
     },
     {
