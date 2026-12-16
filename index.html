@@ -74,41 +74,41 @@
         }
         .container {
             flex: 1; width: 100%; max-width: 500px; margin: 0 auto;
-            padding: 5px 12px 2px; display: flex; flex-direction: column; overflow: hidden;
+            padding: 6px 12px 2px; display: flex; flex-direction: column; overflow: hidden;
         }
         #homeView {
-            display: flex; flex-direction: column; height: 100%; overflow: hidden; justify-content: space-between;
+            display: flex; flex-direction: column; height: 100%; overflow: hidden; justify-content: flex-start; gap: 6px;
         }
         .challenge-bar {
-            background: #0f172a; color: #fff; border-radius: 50px; padding: 3px 11px;
-            margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; flex-shrink: 0;
+            background: #0f172a; color: #fff; border-radius: 50px; padding: 4px 11px;
+            margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; flex-shrink: 0;
         }
         .challenge-badge { background: #22c55e; color: #fff; padding: 1px 8px; border-radius: 50px; font-weight: 800; }
         .search-box-card {
-            background: var(--card); border-radius: 15px; padding: 7px 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-bottom: 3px; flex-shrink: 0;
+            background: var(--card); border-radius: 15px; padding: 8px 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-bottom: 4px; flex-shrink: 0;
         }
         .selected-label { font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 4px; display: flex; justify-content: space-between; }
-        .input-group-col { display: flex; flex-direction: column; gap: 4px; }
+        .input-group-col { display: flex; flex-direction: column; gap: 5px; }
         .input-pair-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
         .search-input {
-            width: 100%; padding: 7px 11px; border: 1.5px solid #cbd5e1; border-radius: 50px;
+            width: 100%; padding: 8px 11px; border: 1.5px solid #cbd5e1; border-radius: 50px;
             font-size: 14.5px; outline: none; font-weight: 800; background: #f8fafc; color: #0f172a; min-width: 0;
         }
         .search-input::placeholder { font-size: 12px; font-weight: 700; color: #64748b; }
         .search-input:focus { border-color: var(--primary); background: #fff; }
         .btn-ok-full {
             width: 100%; background: linear-gradient(135deg, #1a66ff, #0044cc); color: #fff;
-            border: none; padding: 7px; border-radius: 50px; font-size: 14.5px; font-weight: 800; cursor: pointer;
+            border: none; padding: 8px; border-radius: 50px; font-size: 14.5px; font-weight: 800; cursor: pointer;
         }
-        .gov-title { text-align: center; font-size: 12px; font-weight: 800; color: #1e293b; margin: 1px 0 3px; flex-shrink: 0; }
-        .gov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 2px; flex-shrink: 0; }
+        .gov-title { text-align: center; font-size: 12.5px; font-weight: 800; color: #1e293b; margin: 2px 0 5px; flex-shrink: 0; }
+        .gov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 4px; flex-shrink: 0; }
         .gov-chip {
-            background: var(--primary); color: #fff; text-align: center; padding: 3px 4px;
-            border-radius: 50px; font-size: 13px; font-weight: 800; cursor: pointer;
+            background: var(--primary); color: #fff; text-align: center; padding: 6px 4px;
+            border-radius: 50px; font-size: 13.5px; font-weight: 800; cursor: pointer;
         }
         .gov-chip.active { background: #0f172a; }
-        .gov-chip.full-span { grid-column: span 3; padding: 3px; }
+        .gov-chip.full-span { grid-column: span 3; padding: 6px; }
         #resultsView {
             display: none; flex-direction: column; height: 100%; overflow: hidden;
         }
@@ -275,6 +275,6 @@
             }
         }, { passive: false });
     </script>
-    <script src="./app.js?v=14"></script>
+    <script src="./app.js?v=16"></script>
 </body>
 </html>
