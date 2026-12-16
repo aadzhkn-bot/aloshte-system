@@ -30,17 +30,18 @@ export default {
 
       if (url.pathname === "/checkin" && request.method === "POST") {
         const body = await request.json();
+        const realIp = request.headers.get("CF-Connecting-IP") || body.ip || "";
         const row = await env.DB.prepare("SELECT val FROM app_settings WHERE id = 1").first().catch(() => null);
         let cfg = row ? JSON.parse(row.val) : { isAppRunning: true, codes: [] };
         cfg.codes = cfg.codes || [];
         let found = cfg.codes.find(c => c.code === body.code);
         if (!found && body.code) {
-          found = { code: body.code, note: "مفعل", type: "lifetime", active: true };
+          found = { code: body.code, note: "مفعل مسبقاً", type: "lifetime", active: true };
           cfg.codes.unshift(found);
         }
         if (found) {
           if (!found.deviceId) found.deviceId = body.deviceId;
-          found.deviceName = body.deviceName;
+          found.deviceName = body.deviceName + (realIp ? " | IP: " + realIp : "");
           found.lastSeen = Date.now();
           await env.DB.prepare("INSERT OR REPLACE INTO app_settings (id, val) VALUES (1, ?)").bind(JSON.stringify(cfg)).run();
         }
@@ -49,7 +50,6 @@ export default {
         });
       }
 
-      // البحث الأونلاين واستخراج بطاقات العائلة من قاعدة البيانات
       const tblRow = await env.DB.prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('app_settings', '_cf_KV', 'sqlite_sequence') LIMIT 1"
       ).first().catch(() => null);
