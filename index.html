@@ -10,13 +10,13 @@
         * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
         input { user-select: text; }
         html, body {
-            margin: 0; padding: 0; width: 100%; height: 100vh; overflow: hidden;
+            margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
             display: flex; flex-direction: column; background: var(--bg); color: var(--text);
             position: fixed; inset: 0; touch-action: none;
         }
         #globalAnnouncementBar {
             background: linear-gradient(90deg, #0f172a, #1e3a8a, #ea580c);
-            color: #fff; padding: 4px 0; font-size: 12.5px; font-weight: 800;
+            color: #fff; padding: 3px 0; font-size: 12px; font-weight: 800;
             flex-shrink: 0; overflow: hidden; white-space: nowrap; position: relative;
         }
         .marquee-track {
@@ -32,18 +32,18 @@
             100% { transform: translateX(100vw); }
         }
         .topbar {
-            background: var(--primary); color: #fff; padding: 7px 12px;
+            background: var(--primary); color: #fff; padding: 6px 12px;
             display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
         }
         .brand-group { display: flex; align-items: center; gap: 7px; }
         .c12-logo {
             background: linear-gradient(135deg, #0f172a, #1e293b);
             color: #38bdf8; border: 1.5px solid #38bdf8;
-            width: 32px; height: 32px; border-radius: 9px;
+            width: 30px; height: 30px; border-radius: 9px;
             display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 12.5px;
+            font-weight: 900; font-size: 12px;
         }
-        .topbar-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+        .topbar-title { font-size: 16.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
         .net-pill { background: rgba(0,0,0,0.25); font-size: 10px; padding: 2px 7px; border-radius: 50px; color: #fde047; }
         .top-actions { display: flex; align-items: center; gap: 5px; }
         .btn-contact-support {
@@ -74,41 +74,41 @@
         }
         .container {
             flex: 1; width: 100%; max-width: 500px; margin: 0 auto;
-            padding: 6px 12px 2px; display: flex; flex-direction: column; overflow: hidden;
+            padding: 5px 12px 2px; display: flex; flex-direction: column; overflow: hidden;
         }
         #homeView {
             display: flex; flex-direction: column; height: 100%; overflow: hidden; justify-content: space-between;
         }
         .challenge-bar {
-            background: #0f172a; color: #fff; border-radius: 50px; padding: 4px 11px;
-            margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; flex-shrink: 0;
+            background: #0f172a; color: #fff; border-radius: 50px; padding: 3px 11px;
+            margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; flex-shrink: 0;
         }
         .challenge-badge { background: #22c55e; color: #fff; padding: 1px 8px; border-radius: 50px; font-weight: 800; }
         .search-box-card {
-            background: var(--card); border-radius: 16px; padding: 8px 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-bottom: 4px; flex-shrink: 0;
+            background: var(--card); border-radius: 15px; padding: 7px 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; margin-bottom: 3px; flex-shrink: 0;
         }
-        .selected-label { font-size: 11.5px; font-weight: 800; color: var(--primary); margin-bottom: 5px; display: flex; justify-content: space-between; }
-        .input-group-col { display: flex; flex-direction: column; gap: 5px; }
+        .selected-label { font-size: 11px; font-weight: 800; color: var(--primary); margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .input-group-col { display: flex; flex-direction: column; gap: 4px; }
         .input-pair-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
         .search-input {
-            width: 100%; padding: 8px 11px; border: 1.5px solid #cbd5e1; border-radius: 50px;
-            font-size: 15px; outline: none; font-weight: 800; background: #f8fafc; color: #0f172a; min-width: 0;
+            width: 100%; padding: 7px 11px; border: 1.5px solid #cbd5e1; border-radius: 50px;
+            font-size: 14.5px; outline: none; font-weight: 800; background: #f8fafc; color: #0f172a; min-width: 0;
         }
         .search-input::placeholder { font-size: 12px; font-weight: 700; color: #64748b; }
         .search-input:focus { border-color: var(--primary); background: #fff; }
         .btn-ok-full {
             width: 100%; background: linear-gradient(135deg, #1a66ff, #0044cc); color: #fff;
-            border: none; padding: 9px; border-radius: 50px; font-size: 15px; font-weight: 800; cursor: pointer;
+            border: none; padding: 7px; border-radius: 50px; font-size: 14.5px; font-weight: 800; cursor: pointer;
         }
-        .gov-title { text-align: center; font-size: 12.5px; font-weight: 800; color: #1e293b; margin: 2px 0 4px; flex-shrink: 0; }
-        .gov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 2px; flex-shrink: 0; }
+        .gov-title { text-align: center; font-size: 12px; font-weight: 800; color: #1e293b; margin: 1px 0 3px; flex-shrink: 0; }
+        .gov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 2px; flex-shrink: 0; }
         .gov-chip {
-            background: var(--primary); color: #fff; text-align: center; padding: 5px 4px;
-            border-radius: 50px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+            background: var(--primary); color: #fff; text-align: center; padding: 4px 4px;
+            border-radius: 50px; font-size: 13px; font-weight: 800; cursor: pointer;
         }
         .gov-chip.active { background: #0f172a; }
-        .gov-chip.full-span { grid-column: span 3; padding: 5px; }
+        .gov-chip.full-span { grid-column: span 3; padding: 4px; }
         #resultsView {
             display: none; flex-direction: column; height: 100%; overflow: hidden;
         }
@@ -160,7 +160,7 @@
         }
         .btn-copy { background: #eff6ff; color: var(--primary); }
         .btn-share { background: #dcfce7; color: #16a34a; }
-        footer { text-align: center; padding: 3px 0 6px; font-weight: 900; font-size: 12px; flex-shrink: 0; }
+        footer { text-align: center; padding: 2px 0 5px; font-weight: 900; font-size: 11.5px; flex-shrink: 0; }
         footer span { background: #e2e8f0; padding: 2px 14px; border-radius: 50px; display: inline-block; color: #0f172a; }
         #toast {
             display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
