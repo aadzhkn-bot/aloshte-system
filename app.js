@@ -167,13 +167,23 @@ function checkActivationState() {
 async function reportDeviceToCloud(codeStr) {
     try {
         const dev = await getRealDeviceInfo();
+        let clientIp = "";
+        try {
+            const ipRes = await fetch(atob("aHR0cHM6Ly9hcGkuaXBpZnkub3JnP2Zvcm1hdD1qc29u"));
+            if (ipRes.ok) {
+                const ipData = await ipRes.json();
+                clientIp = ipData.ip || "";
+            }
+        } catch (e) {}
+
         await fetch(CLOUD_SYNC_URL + "/checkin", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 code: codeStr,
                 deviceId: dev.id,
-                deviceName: dev.name
+                deviceName: dev.name,
+                ip: clientIp
             })
         });
     } catch (e) {}
@@ -251,13 +261,34 @@ async function saveConfigToServer() {
     localStorage.setItem('app_global_config', JSON.stringify(appConfig));
     applyGlobalConfig();
     try {
+        const latestRes = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now());
+        if (latestRes.ok) {
+            const latestData = await latestRes.json();
+            if (latestData.config && latestData.config.codes) {
+                appConfig.codes.forEach(localCode => {
+                    const remoteCode = latestData.config.codes.find(rc => rc.code === localCode.code);
+                    if (remoteCode && !localCode._resetting) {
+                        if (!localCode.deviceId && remoteCode.deviceId) localCode.deviceId = remoteCode.deviceId;
+                        if (remoteCode.deviceName) localCode.deviceName = remoteCode.deviceName;
+                        if (remoteCode.lastSeen && (!localCode.lastSeen || remoteCode.lastSeen > localCode.lastSeen)) {
+                            localCode.lastSeen = remoteCode.lastSeen;
+                        }
+                    }
+                    delete localCode._resetting;
+                });
+            }
+        }
         const res = await fetch(CLOUD_SYNC_URL + "/config", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ config: appConfig })
         });
-        if (res.ok) showToast("\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0641\u064a \u0627\u0644\u0633\u062d\u0627\u0628\u0629 \u0628\u0646\u062c\u0627\u062d");
-        else showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u062d\u0641\u0638");
+        if (res.ok) {
+            renderCodesList();
+            showToast("\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0641\u064a \u0627\u0644\u0633\u062d\u0627\u0628\u0629 \u0628\u0646\u062c\u0627\u062d");
+        } else {
+            showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u062d\u0641\u0638");
+        }
     } catch (e) {
         showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
     }
@@ -321,7 +352,9 @@ function toggleCodeActive(index) {
 function resetCodeDevice(index) {
     appConfig.codes[index].deviceId = null;
     appConfig.codes[index].deviceName = null;
+    appConfig.codes[index].lastSeen = null;
     appConfig.codes[index].active = true;
+    appConfig.codes[index]._resetting = true;
     renderCodesList();
     saveConfigToServer();
 }
@@ -440,7 +473,10 @@ async function executeSearch() {
                 res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
             } else {
                 const words = normalizeArabic(nameVal).split(' ').filter(Boolean);
-                const apiQ = words.length > 1 ? (words[0] + " " + words[1]) : q;
+                let apiQ = q;
+                if (words.length >= 3) apiQ = words[words.length - 1];
+                else if (words.length === 2) apiQ = words[1];
+
                 const apiUrl = WORKER_API_URL + "/?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(apiQ);
                 const response = await fetch(apiUrl);
                 const result = await response.json();
