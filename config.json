@@ -13,7 +13,8 @@
       "note": "مستخدم",
       "type": "monthly",
       "active": true,
-      "activatedAt": null
+      "activatedAt": null,
+      "deviceId": null
     },
     {
       "code": "IQ-632672",
