@@ -31,14 +31,6 @@
       "active": true,
       "activatedAt": null,
       "deviceId": null
-    },
-    {
-      "code": "IQ-584167",
-      "note": "مستخدم",
-      "type": "daily",
-      "active": true,
-      "activatedAt": null,
-      "deviceId": null
     }
   ]
 }
