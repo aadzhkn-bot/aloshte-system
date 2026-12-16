@@ -72,7 +72,7 @@
         <div id="tokenSetupCard" class="card">
             <h3>🔑 تفعيل السحابة (مرة واحدة فقط)</h3>
             <div class="field-row">
-                <input type="text" id="ghTokenInput" autocomplete="off" class="inp" placeholder="الصق رمز GitHub Token (ghp_...)">
+                <input type="text" id="ghTokenInput" autocomplete="off" class="inp" placeholder="الصق رمز GitHub Token هنا">
                 <button class="btn-mini" style="background:#16a34a;" onclick="saveGithubToken()">تفعيل</button>
             </div>
         </div>
@@ -145,7 +145,7 @@
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
                 const savedTk = localStorage.getItem('gh_admin_token');
-                if (savedTk && savedTk.startsWith('ghp_')) {
+                if (savedTk && savedTk.length > 20) {
                     document.getElementById('tokenSetupCard').style.display = 'none';
                 }
                 setTimeout(() => {
@@ -160,7 +160,7 @@
         }
         function saveGithubToken() {
             const t = document.getElementById('ghTokenInput').value.trim();
-            if (!t.startsWith('ghp_')) return showToast("⚠️ تأكد من لصق الرمز الذي يبدأ بـ ghp_");
+            if (t.length < 20) return showToast("⚠️ الصق الرمز الصحيح أولاً");
             localStorage.setItem('gh_admin_token', t);
             document.getElementById('tokenSetupCard').style.display = 'none';
             showToast("✅ تم تفعيل السحابة وإخفاء الخانة بنجاح");
