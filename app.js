@@ -26,18 +26,34 @@ const govList = [
     "\u0627\u0644\u0627\u0646\u0628\u0627\u0631"
 ];
 
-function getDeviceInfo() {
+function getDeviceId() {
     let id = localStorage.getItem('app_unique_device_id');
     if (!id) {
         id = 'DEV-' + Math.random().toString(36).substring(2, 8).toUpperCase();
         localStorage.setItem('app_unique_device_id', id);
     }
-    const ua = navigator.userAgent || "";
-    let model = "Phone";
-    const m = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
-    if (m && m[1]) model = m[1].replace(/Build\/.*/i, '').trim();
-    else if (/iPhone/i.test(ua)) model = "iPhone";
-    else if (/Windows/i.test(ua)) model = "PC";
+    return id;
+}
+
+async function getRealDeviceInfo() {
+    const id = getDeviceId();
+    let model = "";
+    try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+            const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']);
+            if (hints.model) model = hints.model.trim();
+        }
+    } catch (e) {}
+
+    if (!model || model === "K") {
+        const ua = navigator.userAgent || "";
+        const m = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
+        if (m && m[1] && m[1].trim() !== "K") model = m[1].replace(/Build\/.*/i, '').trim();
+        else if (/iPhone/i.test(ua)) model = "iPhone";
+        else if (/iPad/i.test(ua)) model = "iPad";
+        else if (/Windows/i.test(ua)) model = "Windows PC";
+        else model = "Android Phone";
+    }
     return { id: id, name: model + " (" + id + ")" };
 }
 
@@ -104,7 +120,7 @@ function checkActivationState() {
         lockScreen.style.display = 'flex';
         return;
     }
-    const myDev = getDeviceInfo().id;
+    const myDev = getDeviceId();
     const found = (appConfig.codes || []).find(c => c.code === saved.code);
     if (appConfig.codes && appConfig.codes.length > 0) {
         if (!found) {
@@ -130,23 +146,14 @@ function checkActivationState() {
 }
 async function reportDeviceToCloud(codeStr) {
     try {
-        let userIp = "";
-        try {
-            const ipRes = await fetch(atob("aHR0cHM6Ly9hcGkuaXBpZnkub3JnP2Zvcm1hdD1qc29u"));
-            if (ipRes.ok) {
-                const ipData = await ipRes.json();
-                userIp = " | IP: " + ipData.ip;
-            }
-        } catch (e) {}
-
-        const dev = getDeviceInfo();
+        const dev = await getRealDeviceInfo();
         await fetch(CLOUD_SYNC_URL + "/checkin", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 code: codeStr,
                 deviceId: dev.id,
-                deviceName: dev.name + userIp
+                deviceName: dev.name
             })
         });
     } catch (e) {}
@@ -176,7 +183,7 @@ async function verifyActivationCode() {
         errEl.innerText = "\u0643\u0648\u062f \u0627\u0644\u062a\u0641\u0639\u064a\u0644 \u063a\u064a\u0631 \u0635\u062d\u064a\u062d";
         return;
     }
-    const myDev = getDeviceInfo().id;
+    const myDev = getDeviceId();
     if (matched.deviceId && matched.deviceId !== myDev) {
         errEl.innerText = "\u0627\u0644\u0643\u0648\u062f \u0645\u0633\u062a\u062e\u062f\u0645 \u0639\u0644\u0649 \u062c\u0647\u0627\u0632 \u0622\u062e\u0631";
         return;
@@ -271,6 +278,7 @@ function setGlobalAppPower(status) {
     appConfig.isAppRunning = status;
     saveConfigToServer();
 }
+
 function generateNewCode() {
     const note = document.getElementById('newCodeNote').value.trim() || "User";
     const type = document.getElementById('newCodeDuration').value;
