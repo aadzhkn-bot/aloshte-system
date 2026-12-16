@@ -1,4 +1,6 @@
 const WORKER_API_URL = "https://workers.dev";
+const GH_CONFIG_API = "https://github.com";
+const GH_CONFIG_RAW = "https://githubusercontent.com";
 let selectedGov = "ALL";
 let searchCount = parseInt(localStorage.getItem('search_challenge_count') || '0');
 
@@ -86,10 +88,10 @@ async function verifyActivationCode() {
     }
     errEl.innerText = "⏳ جاري التحقق من الكود...";
     try {
-        const res = await fetch(`${WORKER_API_URL}/config?t=${Date.now()}`);
-        const data = await res.json();
-        if (data.success && data.config) {
-            appConfig = { ...appConfig, ...data.config };
+        const res = await fetch(`${GH_CONFIG_RAW}?t=${Date.now()}`);
+        if (res.ok) {
+            const data = await res.json();
+            appConfig = { ...appConfig, ...data };
             localStorage.setItem('app_global_config', JSON.stringify(appConfig));
         }
     } catch (e) {}
@@ -116,10 +118,10 @@ async function verifyActivationCode() {
 }
 async function syncConfigFromServer() {
     try {
-        const res = await fetch(`${WORKER_API_URL}/config?t=${Date.now()}`);
-        const data = await res.json();
-        if (data.success && data.config) {
-            appConfig = { ...appConfig, ...data.config };
+        const res = await fetch(`${GH_CONFIG_RAW}?t=${Date.now()}`);
+        if (res.ok) {
+            const data = await res.json();
+            appConfig = { ...appConfig, ...data };
             localStorage.setItem('app_global_config', JSON.stringify(appConfig));
         }
     } catch (e) {}
@@ -131,17 +133,35 @@ async function syncConfigFromServer() {
 async function saveConfigToServer() {
     localStorage.setItem('app_global_config', JSON.stringify(appConfig));
     applyGlobalConfig();
+    const token = localStorage.getItem('gh_admin_token');
+    if (!token) {
+        showToast("⚠️ الصق مفتاح GitHub Token بالأعلى أولاً");
+        return;
+    }
     try {
-        const res = await fetch(`${WORKER_API_URL}/config`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password: "1234", config: appConfig })
+        const getRes = await fetch(`${GH_CONFIG_API}?t=${Date.now()}`, {
+            headers: { "Authorization": `token ${token}` }
         });
-        const data = await res.json();
-        if (data.success) showToast("✅ تم الحفظ والمزامنة مع جميع التطبيقات");
-        else showToast("⚠️ تم الحفظ محلياً فقط");
+        const fileData = await getRes.json();
+        const jsonStr = JSON.stringify(appConfig, null, 2);
+        const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+
+        const putRes = await fetch(GH_CONFIG_API, {
+            method: "PUT",
+            headers: {
+                "Authorization": `token ${token}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: "Update config via admin panel",
+                content: encoded,
+                sha: fileData.sha
+            })
+        });
+        if (putRes.ok) showToast("✅ تم الحفظ في السحابة بنجاح تام");
+        else showToast("⚠️ تأكد من صلاحية Token أو ملف config.json");
     } catch (e) {
-        showToast("⚠️ تعذر الاتصال بالسيرفر، تم الحفظ محلياً");
+        showToast("⚠️ تعذر الاتصال بالإنترنت");
     }
 }
 
