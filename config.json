@@ -47,7 +47,7 @@
       "code": "IQ-871481",
       "note": "مستخدم",
       "type": "lifetime",
-      "active": false,
+      "active": true,
       "activatedAt": null
     }
   ]
