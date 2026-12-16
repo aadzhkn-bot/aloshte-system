@@ -68,15 +68,6 @@ async function getRealDeviceInfo() {
     return { id: id, name: model + " (" + id + ")" };
 }
 
-function normalizeArabic(str) {
-    return (str || '')
-        .replace(/[\u0622\u0623\u0625]/g, '\u0627')
-        .replace(/\u0629/g, '\u0647')
-        .replace(/\u0649/g, '\u064a')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
 
 function exitApplication() {
@@ -472,22 +463,10 @@ async function executeSearch() {
             if (typeof AndroidDB !== "undefined") {
                 res = JSON.parse(AndroidDB.searchRecords(selectedGov, q) || "[]");
             } else {
-                const words = normalizeArabic(nameVal).split(' ').filter(Boolean);
-                let apiQ = q;
-                if (words.length >= 3) apiQ = words[words.length - 1];
-                else if (words.length === 2) apiQ = words[1];
-
-                const apiUrl = WORKER_API_URL + "/?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(apiQ);
+                const apiUrl = WORKER_API_URL + "/?gov=" + encodeURIComponent(selectedGov) + "&q=" + encodeURIComponent(q);
                 const response = await fetch(apiUrl);
                 const result = await response.json();
                 res = result.data || result.results || [];
-
-                if (words.length > 0 && res.length > 0) {
-                    res = res.filter(r => {
-                        const fn = normalizeArabic(r.full_name);
-                        return words.every(w => fn.includes(w));
-                    });
-                }
             }
 
             if (nameVal && rationVal) res = res.filter(r => (r.ration_no || '').startsWith(rationVal));
