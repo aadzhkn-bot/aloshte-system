@@ -9,6 +9,13 @@
   "footerLink": "",
   "codes": [
     {
+      "code": "IQ-255423",
+      "note": "مستخدم",
+      "type": "daily",
+      "active": true,
+      "activatedAt": null
+    },
+    {
       "code": "IQ-584167",
       "note": "مستخدم",
       "type": "daily",
