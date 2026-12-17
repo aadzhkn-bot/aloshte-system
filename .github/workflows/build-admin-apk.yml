@@ -28,10 +28,12 @@ jobs:
           mkdir -p build/gen build/obj build/apk
           $ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt package -f -m -J build/gen -M admin_app/src/main/AndroidManifest.xml -I $ANDROID_HOME/platforms/$PLATFORM/android.jar
           javac -source 1.8 -target 1.8 -d build/obj -cp $ANDROID_HOME/platforms/$PLATFORM/android.jar build/gen/com/c12/admin/R.java admin_app/src/main/java/com/c12/admin/MainActivity.java
-          $ANDROID_HOME/build-tools/$BUILD_TOOLS/d8 --lib $ANDROID_HOME/platforms/$PLATFORM/android.jar --output build/apk build/obj/com/c12/admin/MainActivity.class
-          $ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt package -f -M admin_app/src/main/AndroidManifest.xml -I $ANDROID_HOME/platforms/$PLATFORM/android.jar -F build/unsigned.apk build/apk
+          $ANDROID_HOME/build-tools/$BUILD_TOOLS/d8 --lib $ANDROID_HOME/platforms/$PLATFORM/android.jar --output build/apk build/obj/com/c12/admin/*.class
+          $ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt package -f -M admin_app/src/main/AndroidManifest.xml -I $ANDROID_HOME/platforms/$PLATFORM/android.jar -F build/unsigned.apk
+          cd build/apk && zip -u ../unsigned.apk classes.dex && cd ../..
+          $ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign -f 4 build/unsigned.apk build/aligned.apk
           keytool -genkeypair -v -keystore build/admin.jks -alias c12 -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=C12,O=Aloshte,C=IQ"
-          $ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner sign --ks build/admin.jks --ks-pass pass:123456 --out Admin-C12.apk build/unsigned.apk
+          $ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner sign --ks build/admin.jks --ks-pass pass:123456 --out Admin-C12.apk build/aligned.apk
 
       - uses: actions/upload-artifact@v4
         with:
