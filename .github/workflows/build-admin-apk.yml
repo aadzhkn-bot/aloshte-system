@@ -33,6 +33,7 @@ jobs:
               </application>
           </manifest>
           EOF
+
           cat << 'EOF' > admin_app/src/main/java/com/c12/admin/MainActivity.java
           package com.c12.admin;
           import android.app.Activity;
@@ -76,3 +77,4 @@ jobs:
         with:
           name: Admin-C12-APK
           path: Admin-C12.apk
+
