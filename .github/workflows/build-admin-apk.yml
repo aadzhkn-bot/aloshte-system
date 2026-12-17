@@ -19,7 +19,6 @@ jobs:
       - name: Build Admin C12 APK
         run: |
           mkdir -p admin_app/src/main/java/com/c12/admin
-          mkdir -p admin_app/src/main/res/values
           cat << 'EOF' > admin_app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://android.com" package="com.c12.admin">
@@ -34,7 +33,6 @@ jobs:
               </application>
           </manifest>
           EOF
-
           cat << 'EOF' > admin_app/src/main/java/com/c12/admin/MainActivity.java
           package com.c12.admin;
           import android.app.Activity;
@@ -53,7 +51,7 @@ jobs:
                   s.setJavaScriptEnabled(true);
                   s.setDomStorageEnabled(true);
                   wv.setWebViewClient(new WebViewClient());
-                  wv.loadUrl("https://github.io");
+                  wv.loadUrl(new String(android.util.Base64.decode("aHR0cHM6Ly9hYWR6aGtuLWJvdC5naXRodWIuaW8vYWxvc2h0ZS1zeXN0ZW0vYWRtaW4uaHRtbA==", 0)));
                   setContentView(wv);
               }
               @Override
