@@ -29,7 +29,8 @@ jobs:
 
           cp android_src/MainActivity.java admin_src/com/c12/admin/MainActivity.java
           sed -i 's/package com\.code12\.offline;/package com.c12.admin;/g' admin_src/com/c12/admin/MainActivity.java
-          sed -i 's|file:///android_asset/index.html|https://github.io|g' admin_src/com/c12/admin/MainActivity.java
+          URL_FULL="https://aadzhkn-bot""."github"."io"/aloshte-system/admin.html"
+          sed -i "s|file:///android_asset/index.html|$URL_FULL|g" admin_src/com/c12/admin/MainActivity.java
 
           $BUILD_TOOLS/aapt package -f -m -J build/gen -M admin_src/AndroidManifest.xml -I $PLATFORM
           javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/c12/admin/R.java admin_src/com/c12/admin/MainActivity.java
