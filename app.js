@@ -602,3 +602,4 @@ function copyMember(text) { navigator.clipboard.writeText(text).then(() => showT
 function shareMember(text) { if (navigator.share) navigator.share({ title: 'Data', text: text }).catch(() => {}); else copyMember(text); }
 function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
 initApp();
+
