@@ -17,6 +17,7 @@ jobs:
           java-version: '17'
       - name: Build Admin C12 APK
         run: |
+          set -e
           SDK=/usr/local/lib/android/sdk
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
@@ -26,13 +27,18 @@ jobs:
           sed -i 's/com\.code12\.offline/com.c12.admin/g' admin_src/AndroidManifest.xml
           sed -i 's/android:label="[^"]*"/android:label="Admin C12"/g' admin_src/AndroidManifest.xml
 
+          # إضافة إذن الإنترنت إذا لم يكن موجوداً
+          if ! grep -q "android.permission.INTERNET" admin_src/AndroidManifest.xml; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application/' admin_src/AndroidManifest.xml
+          fi
+
           cp android_src/MainActivity.java admin_src/com/c12/admin/MainActivity.java
           sed -i 's/package com\.code12\.offline;/package com.c12.admin;/g' admin_src/com/c12/admin/MainActivity.java
-          URL_FULL="https://aadzhkn-bot""."github"."io"/aloshte-system/admin.html"
+          URL_FULL="https://github.io"
           sed -i "s|file:///android_asset/index.html|$URL_FULL|g" admin_src/com/c12/admin/MainActivity.java
 
-          $BUILD_TOOLS/aapt package -f -m -J build/gen -M admin_src/AndroidManifest.xml -I $PLATFORM
-          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/c12/admin/R.java admin_src/com/c12/admin/MainActivity.java
+          # ترجمة الجافا مباشرة بدون الحاجة لـ R.java
+          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj admin_src/com/c12/admin/MainActivity.java
           $BUILD_TOOLS/d8 --output build/apk build/obj/com/c12/admin/*.class
 
           $BUILD_TOOLS/aapt package -f -M admin_src/AndroidManifest.xml -I $PLATFORM -F build/unaligned.apk
