@@ -15,27 +15,91 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Build Admin C12 APK
+
+      - name: Generate Android App & Build APK
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
-          PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
+          BUILD_TOOLS=$(ls -d $SDK/build-tools/* | sort -V | tail -n 1)
+          PLATFORM=$(ls -d $SDK/platforms/android-* | sort -V | tail -n 1)/android.jar
 
-          mkdir -p admin_app/src/main/java/com/c12/admin build/gen build/obj build/apk
-          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIgcGFja2FnZT0iY29tLmMxMi5hZG1pbiI+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLklOVEVSTkVUIiAvPgogICAgPGFwcGxpY2F0aW9uIGFuZHJvaWQ6bGFiZWw9Itiq2K3Zg9mFIEMxMiIgYW5kcm9pZDp0aGVtZT0iQGFuZHJvaWQ6c3R5bGUvVGhlbWUuTm9UaXRsZUJhciIgYW5kcm9pZDp1c2VzQ2xlYXJ0ZXh0VHJhZmZpYz0idHJ1ZSI+CiAgICAgICAgPGFjdGl2aXR5IGFuZHJvaWQ6bmFtZT0iLk1haW5BY3Rpdml0eSIgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIgYW5kcm9pZDpzY3JlZW5PcmllbnRhdGlvbj0icG9ydHJhaXQiPgogICAgICAgICAgICA8aW50ZW50LWZpbHRlcj4KICAgICAgICAgICAgICAgIDxhY3Rpb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5hY3Rpb24uTUFJTiIgLz4KICAgICAgICAgICAgICAgIDxjYXRlZ29yeSBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmNhdGVnb3J5LkxBVU5DSEVSIiAvPgogICAgICAgICAgICA8L2ludGVudC1maWx0ZXI+CiAgICAgICAgPC9hY3Rpdml0eT4KICAgIDwvYXBwbGljYXRpb24+CjwvbWFuaWZlc3Q+" | base64 -d > admin_app/src/main/AndroidManifest.xml
+          mkdir -p app/src/com/c12/admin app/res/values build/gen build/obj build/apk
 
-          echo "cGFja2FnZSBjb20uYzEyLmFkbWluOwppbXBvcnQgYW5kcm9pZC5hcHAuQWN0aXZpdHk7CmltcG9ydCBhbmRyb2lkLm9zLkJ1bmRsZTsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlNldHRpbmdzOwppbXBvcnQgYW5kcm9pZC53ZWJraXQuV2ViVmlldzsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlZpZXdDbGllbnQ7CgpwdWJsaWMgY2xhc3MgTWFpbkFjdGl2aXR5IGV4dGVuZHMgQWN0aXZpdHkgewogICAgcHJpdmF0ZSBXZWJWaWV3IHd2OwogICAgQE92ZXJyaWRlCiAgICBwcm90ZWN0ZWQgdm9pZCBvbkNyZWF0ZShCdW5kbGUgc2F2ZWRJbnN0YW5jZVN0YXRlKSB7CiAgICAgICAgc3VwZXIub25DcmVhdGUoc2F2ZWRJbnN0YW5jZVN0YXRlKTsKICAgICAgICB3diA9IG5ldyBXZWJWaWV3KHRoaXMpOwogICAgICAgIFdlYlNldHRpbmdzIHMgPSB3di5nZXRTZXR0aW5ncygpOwogICAgICAgIHMuc2V0SmF2YVNjcmlwdEVuYWJsZWQodHJ1ZSk7CiAgICAgICAgcy5zZXREb21TdG9yYWdlRW5hYmxlZCh0cnVlKTsKICAgICAgICB3di5zZXRXZWJWaWV3Q2xpZW50KG5ldyBXZWJWaWV3Q2xpZW50KCkpOwogICAgICAgIHd2LmxvYWRVcmwoImh0dHBzOi8vYWFkemhrbi1ib3QuZ2l0aHViLmlvL2Fsb3NodGUtc3lzdGVtL2FkbWluLmh0bWwiKTsKICAgICAgICBzZXRDb250ZW50Vmlldyh3dik7CiAgICB9CiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9uQmFja1ByZXNzZWQoKSB7CiAgICAgICAgaWYgKHd2LmNhbkdvQmFjaygpKSB3di5nb0JhY2soKTsKICAgICAgICBlbHNlIHN1cGVyLm9uQmFja1ByZXNzZWQoKTsKICAgIH0KfQ==" | base64 -d > admin_app/src/main/java/com/c12/admin/MainActivity.java
+          cat << 'EOF' > app/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com"
+              package="com.c12.admin"
+              android:versionCode="1"
+              android:versionName="1.0">
+              <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <application
+                  android:label="إدارة C12"
+                  android:theme="@android:style/Theme.NoTitleBar"
+                  android:usesCleartextTraffic="true"
+                  android:hardwareAccelerated="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
 
-          $BUILD_TOOLS/aapt package -f -m -J build/gen -M admin_app/src/main/AndroidManifest.xml -I $PLATFORM
-          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/c12/admin/R.java admin_app/src/main/java/com/c12/admin/MainActivity.java
+          cat << 'EOF' > app/src/com/c12/admin/MainActivity.java
+          package com.c12.admin;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private WebView wv;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  wv = new WebView(this);
+                  WebSettings s = wv.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setCacheMode(WebSettings.LOAD_DEFAULT);
+                  wv.setWebViewClient(new WebViewClient());
+                  wv.setWebChromeClient(new WebChromeClient());
+                  wv.loadUrl("https://github.io");
+                  setContentView(wv);
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (wv != null && wv.canGoBack()) {
+                      wv.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          EOF
+
+          $BUILD_TOOLS/aapt package -f -m -J build/gen -M app/AndroidManifest.xml -I $PLATFORM
+          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/c12/admin/R.java app/src/com/c12/admin/MainActivity.java
           $BUILD_TOOLS/d8 --output build/apk build/obj/com/c12/admin/*.class
 
-          $BUILD_TOOLS/aapt package -f -M admin_app/src/main/AndroidManifest.xml -I $PLATFORM -F build/unaligned.apk
+          $BUILD_TOOLS/aapt package -f -M app/AndroidManifest.xml -I $PLATFORM -F build/unaligned.apk
           cd build/apk && zip -u ../unaligned.apk classes.dex && cd ../..
           $BUILD_TOOLS/zipalign -f 4 build/unaligned.apk build/aligned.apk
 
-          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
-          $BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out Admin-C12.apk build/aligned.apk
+          keytool -genkeypair -v -keystore admin.jks -alias c12admin -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=C12Admin,O=Aloshte,C=IQ"
+          $BUILD_TOOLS/apksigner sign --ks admin.jks --ks-pass pass:123456 --out Admin-C12.apk build/aligned.apk
 
       - uses: actions/upload-artifact@v4
         with:
