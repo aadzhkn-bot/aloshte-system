@@ -15,80 +15,55 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Generate Android App & Build APK
+      - name: Build Admin C12 APK
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | sort -V | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | sort -V | tail -n 1)/android.jar
 
-          mkdir -p app/src/com/c12/admin app/res/values build/gen build/obj build/apk
+          mkdir -p app/src/com/c12/admin build/gen build/obj build/apk
 
-          cat << 'EOF' > app/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com"
-              package="com.c12.admin"
-              android:versionCode="1"
-              android:versionName="1.0">
-              <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <application
-                  android:label="إدارة C12"
-                  android:theme="@android:style/Theme.NoTitleBar"
-                  android:usesCleartextTraffic="true"
-                  android:hardwareAccelerated="true">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:screenOrientation="portrait">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="utf-8"?>' \
+            '<manifest xmlns:android="http://android.com" package="com.c12.admin" android:versionCode="1" android:versionName="1.0">' \
+            '  <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />' \
+            '  <uses-permission android:name="android.permission.INTERNET" />' \
+            '  <application android:label="C12 Admin" android:theme="@android:style/Theme.NoTitleBar" android:usesCleartextTraffic="true">' \
+            '    <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">' \
+            '      <intent-filter>' \
+            '        <action android:name="android.intent.action.MAIN" />' \
+            '        <category android:name="android.intent.category.LAUNCHER" />' \
+            '      </intent-filter>' \
+            '    </activity>' \
+            '  </application>' \
+            '</manifest>' > app/AndroidManifest.xml
 
-          cat << 'EOF' > app/src/com/c12/admin/MainActivity.java
-          package com.c12.admin;
-
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.WebChromeClient;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-
-          public class MainActivity extends Activity {
-              private WebView wv;
-
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  wv = new WebView(this);
-                  WebSettings s = wv.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setDatabaseEnabled(true);
-                  s.setCacheMode(WebSettings.LOAD_DEFAULT);
-                  wv.setWebViewClient(new WebViewClient());
-                  wv.setWebChromeClient(new WebChromeClient());
-                  wv.loadUrl("https://github.io");
-                  setContentView(wv);
-              }
-
-              @Override
-              public void onBackPressed() {
-                  if (wv != null && wv.canGoBack()) {
-                      wv.goBack();
-                  } else {
-                      super.onBackPressed();
-                  }
-              }
-          }
-          EOF
+          printf '%s\n' \
+            'package com.c12.admin;' \
+            'import android.app.Activity;' \
+            'import android.os.Bundle;' \
+            'import android.webkit.WebChromeClient;' \
+            'import android.webkit.WebSettings;' \
+            'import android.webkit.WebView;' \
+            'import android.webkit.WebViewClient;' \
+            'public class MainActivity extends Activity {' \
+            '  private WebView wv;' \
+            '  @Override protected void onCreate(Bundle b) {' \
+            '    super.onCreate(b);' \
+            '    wv = new WebView(this);' \
+            '    WebSettings s = wv.getSettings();' \
+            '    s.setJavaScriptEnabled(true);' \
+            '    s.setDomStorageEnabled(true);' \
+            '    wv.setWebViewClient(new WebViewClient());' \
+            '    wv.setWebChromeClient(new WebChromeClient());' \
+            '    wv.loadUrl("https://github.io");' \
+            '    setContentView(wv);' \
+            '  }' \
+            '  @Override public void onBackPressed() {' \
+            '    if (wv != null && wv.canGoBack()) wv.goBack();' \
+            '    else super.onBackPressed();' \
+            '  }' \
+            '}' > app/src/com/c12/admin/MainActivity.java
 
           $BUILD_TOOLS/aapt package -f -m -J build/gen -M app/AndroidManifest.xml -I $PLATFORM
           javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/c12/admin/R.java app/src/com/c12/admin/MainActivity.java
