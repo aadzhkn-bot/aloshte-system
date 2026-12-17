@@ -1,8 +1,13 @@
-name: Build Offline APK
-on: [push, workflow_dispatch]
+name: Build Admin APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'admin.html'
+      - '.github/workflows/build-admin-apk.yml'
 
 jobs:
-  build:
+  build-admin:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,27 +16,29 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - name: Compile and Package APK
+      - name: Build Admin C12 APK
         run: |
           SDK=$ANDROID_HOME
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
 
-          mkdir -p build/gen build/obj build/apk/assets
-          cp index.html app.js style.css icon.svg manifest.json build/apk/assets/ 2>/dev/null || true
+          mkdir -p admin_app/src/main/java/com/c12/admin build/gen build/obj build/apk
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIgcGFja2FnZT0iY29tLmMxMi5hZG1pbiI+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLklOVEVSTkVUIiAvPgogICAgPGFwcGxpY2F0aW9uIGFuZHJvaWQ6bGFiZWw9Itiq2K3Zg9mFIEMxMiIgYW5kcm9pZDp0aGVtZT0iQGFuZHJvaWQ6c3R5bGUvVGhlbWUuTm9UaXRsZUJhciIgYW5kcm9pZDp1c2VzQ2xlYXJ0ZXh0VHJhZmZpYz0idHJ1ZSI+CiAgICAgICAgPGFjdGl2aXR5IGFuZHJvaWQ6bmFtZT0iLk1haW5BY3Rpdml0eSIgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIgYW5kcm9pZDpzY3JlZW5PcmllbnRhdGlvbj0icG9ydHJhaXQiPgogICAgICAgICAgICA8aW50ZW50LWZpbHRlcj4KICAgICAgICAgICAgICAgIDxhY3Rpb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5hY3Rpb24uTUFJTiIgLz4KICAgICAgICAgICAgICAgIDxjYXRlZ29yeSBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmNhdGVnb3J5LkxBVU5DSEVSIiAvPgogICAgICAgICAgICA8L2ludGVudC1maWx0ZXI+CiAgICAgICAgPC9hY3Rpdml0eT4KICAgIDwvYXBwbGljYXRpb24+CjwvbWFuaWZlc3Q+" | base64 -d > admin_app/src/main/AndroidManifest.xml
 
-          $BUILD_TOOLS/aapt package -f -m -J build/gen -M android_src/AndroidManifest.xml -I $PLATFORM
-          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/code12/offline/R.java android_src/MainActivity.java
-          $BUILD_TOOLS/d8 --output build/apk build/obj/com/code12/offline/*.class
+          echo "cGFja2FnZSBjb20uYzEyLmFkbWluOwppbXBvcnQgYW5kcm9pZC5hcHAuQWN0aXZpdHk7CmltcG9ydCBhbmRyb2lkLm9zLkJ1bmRsZTsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlNldHRpbmdzOwppbXBvcnQgYW5kcm9pZC53ZWJraXQuV2ViVmlldzsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlZpZXdDbGllbnQ7CgpwdWJsaWMgY2xhc3MgTWFpbkFjdGl2aXR5IGV4dGVuZHMgQWN0aXZpdHkgewogICAgcHJpdmF0ZSBXZWJWaWV3IHd2OwogICAgQE92ZXJyaWRlCiAgICBwcm90ZWN0ZWQgdm9pZCBvbkNyZWF0ZShCdW5kbGUgc2F2ZWRJbnN0YW5jZVN0YXRlKSB7CiAgICAgICAgc3VwZXIub25DcmVhdGUoc2F2ZWRJbnN0YW5jZVN0YXRlKTsKICAgICAgICB3diA9IG5ldyBXZWJWaWV3KHRoaXMpOwogICAgICAgIFdlYlNldHRpbmdzIHMgPSB3di5nZXRTZXR0aW5ncygpOwogICAgICAgIHMuc2V0SmF2YVNjcmlwdEVuYWJsZWQodHJ1ZSk7CiAgICAgICAgcy5zZXREb21TdG9yYWdlRW5hYmxlZCh0cnVlKTsKICAgICAgICB3di5zZXRXZWJWaWV3Q2xpZW50KG5ldyBXZWJWaWV3Q2xpZW50KCkpOwogICAgICAgIHd2LmxvYWRVcmwoImh0dHBzOi8vYWFkemhrbi1ib3QuZ2l0aHViLmlvL2Fsb3NodGUtc3lzdGVtL2FkbWluLmh0bWwiKTsKICAgICAgICBzZXRDb250ZW50Vmlldyh3dik7CiAgICB9CiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9uQmFja1ByZXNzZWQoKSB7CiAgICAgICAgaWYgKHd2LmNhbkdvQmFjaygpKSB3di5nb0JhY2soKTsKICAgICAgICBlbHNlIHN1cGVyLm9uQmFja1ByZXNzZWQoKTsKICAgIH0KfQ==" | base64 -d > admin_app/src/main/java/com/c12/admin/MainActivity.java
 
-          $BUILD_TOOLS/aapt package -f -M android_src/AndroidManifest.xml -A build/apk/assets -I $PLATFORM -F build/unaligned.apk
+          $BUILD_TOOLS/aapt package -f -m -J build/gen -M admin_app/src/main/AndroidManifest.xml -I $PLATFORM
+          javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d build/obj build/gen/com/c12/admin/R.java admin_app/src/main/java/com/c12/admin/MainActivity.java
+          $BUILD_TOOLS/d8 --output build/apk build/obj/com/c12/admin/*.class
+
+          $BUILD_TOOLS/aapt package -f -M admin_app/src/main/AndroidManifest.xml -I $PLATFORM -F build/unaligned.apk
           cd build/apk && zip -u ../unaligned.apk classes.dex && cd ../..
           $BUILD_TOOLS/zipalign -f 4 build/unaligned.apk build/aligned.apk
 
           keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
-          $BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out Aloshte-Offline.apk build/aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out Admin-C12.apk build/aligned.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Aloshte-Offline-APK
-          path: Aloshte-Offline.apk
+          name: Admin-C12-APK
+          path: Admin-C12.apk
