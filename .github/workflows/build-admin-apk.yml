@@ -15,10 +15,9 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build Admin C12 APK
         run: |
-          SDK=$ANDROID_HOME
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
 
