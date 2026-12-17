@@ -12,10 +12,9 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build Offline and Admin APKs
         run: |
-          SDK=$ANDROID_HOME
+          SDK=/usr/local/lib/android/sdk
           BT=$(ls -d $SDK/build-tools/* | tail -n 1)
           PL=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
 
