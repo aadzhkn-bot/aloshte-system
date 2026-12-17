@@ -67,7 +67,6 @@ async function getRealDeviceInfo() {
     }
     return { id: id, name: model + " (" + id + ")" };
 }
-
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
 
 function exitApplication() {
@@ -76,6 +75,7 @@ function exitApplication() {
 }
 
 function openSupportLink() { window.open(appConfig.contactLink || "https://t.me", '_blank'); }
+
 function initApp() {
     if (document.getElementById('btnAdminEnter')) {
         syncConfigFromServer();
@@ -236,6 +236,10 @@ async function syncConfigFromServer() {
                 appConfig = { ...appConfig, ...data.config };
                 localStorage.setItem('app_global_config', JSON.stringify(appConfig));
             }
+            if (document.getElementById('btnAdminEnter') && typeof loadAdminFields === 'function') {
+                loadAdminFields();
+                showToast("\u2705 \u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0627\u0644\u062d\u0627\u0644\u0629");
+            }
         }
     } catch (e) {}
 
@@ -248,6 +252,7 @@ async function syncConfigFromServer() {
     checkActivationState();
     if (typeof renderCodesList === 'function') renderCodesList();
 }
+
 async function saveConfigToServer() {
     localStorage.setItem('app_global_config', JSON.stringify(appConfig));
     applyGlobalConfig();
@@ -278,13 +283,14 @@ async function saveConfigToServer() {
             renderCodesList();
             showToast("\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0641\u064a \u0627\u0644\u0633\u062d\u0627\u0628\u0629 \u0628\u0646\u062c\u0627\u062d");
         } else {
+            const errObj = await res.json().catch(() => ({}));
+            alert("خطأ السيرفر: " + (errObj.error || res.status));
             showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u062d\u0641\u0638");
         }
     } catch (e) {
         showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
     }
 }
-
 function updateSingleField(key, inputId) {
     appConfig[key] = document.getElementById(inputId).value.trim();
     saveConfigToServer();
@@ -433,7 +439,6 @@ function backToResults() {
     document.getElementById('detailsView').style.display = 'none';
     document.getElementById('resultsView').style.display = 'flex';
 }
-
 async function executeSearch() {
     const nameVal = document.getElementById('searchNameInput').value.trim();
     const rationVal = document.getElementById('searchRationInput').value.trim();
@@ -592,6 +597,7 @@ async function openDetails(p, cachedFam = []) {
         famGrid.appendChild(card);
     });
 }
+
 function copyMember(text) { navigator.clipboard.writeText(text).then(() => showToast("\u062a\u0645 \u0627\u0644\u0646\u0633\u062e")); }
 function shareMember(text) { if (navigator.share) navigator.share({ title: 'Data', text: text }).catch(() => {}); else copyMember(text); }
 function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
