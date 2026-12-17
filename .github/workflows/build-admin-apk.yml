@@ -1,0 +1,80 @@
+name: Build Admin APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'admin.html'
+      - '.github/workflows/build-admin-apk.yml'
+
+jobs:
+  build-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Build Admin C12 APK
+        run: |
+          mkdir -p admin_app/src/main/java/com/c12/admin
+          mkdir -p admin_app/src/main/res/values
+          cat << 'EOF' > admin_app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com" package="com.c12.admin">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application android:label="تحكم C12" android:theme="@android:style/Theme.NoTitleBar" android:usesCleartextTraffic="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > admin_app/src/main/java/com/c12/admin/MainActivity.java
+          package com.c12.admin;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private WebView wv;
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  wv = new WebView(this);
+                  WebSettings s = wv.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  wv.setWebViewClient(new WebViewClient());
+                  wv.loadUrl("https://github.io");
+                  setContentView(wv);
+              }
+              @Override
+              public void onBackPressed() {
+                  if (wv.canGoBack()) wv.goBack();
+                  else super.onBackPressed();
+              }
+          }
+          EOF
+
+          PLATFORM=$(ls $ANDROID_HOME/platforms | sort -V | tail -n 1)
+          BUILD_TOOLS=$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)
+          mkdir -p build/gen build/obj build/apk
+          $ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt package -f -m -J build/gen -M admin_app/src/main/AndroidManifest.xml -I $ANDROID_HOME/platforms/$PLATFORM/android.jar
+          javac -source 1.8 -target 1.8 -d build/obj -cp $ANDROID_HOME/platforms/$PLATFORM/android.jar build/gen/com/c12/admin/R.java admin_app/src/main/java/com/c12/admin/MainActivity.java
+          $ANDROID_HOME/build-tools/$BUILD_TOOLS/d8 --output build/apk build/obj/com/c12/admin/*.class
+          $ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt package -f -M admin_app/src/main/AndroidManifest.xml -I $ANDROID_HOME/platforms/$PLATFORM/android.jar -F build/unsigned.apk build/apk
+          keytool -genkeypair -v -keystore build/admin.jks -alias c12 -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=C12,O=Aloshte,C=IQ"
+          $ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner sign --ks build/admin.jks --ks-pass pass:123456 --out Admin-C12.apk build/unsigned.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Admin-C12-APK
+          path: Admin-C12.apk
