@@ -9,8 +9,13 @@ export default {
 
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
 
-    if (env.DB) {
-      await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_settings (id INTEGER PRIMARY KEY, val TEXT)").run();
+    try {
+      if (!env.DB) {
+        return new Response(JSON.stringify({ success: false, error: "No DB binding" }), {
+          status: 500,
+          headers: { ...cors, "Content-Type": "application/json" }
+        });
+      }
 
       if (url.pathname === "/config") {
         if (request.method === "GET") {
@@ -21,6 +26,7 @@ export default {
         }
         if (request.method === "POST") {
           const body = await request.json();
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_settings (id INTEGER PRIMARY KEY, val TEXT)").run().catch(() => null);
           await env.DB.prepare("INSERT OR REPLACE INTO app_settings (id, val) VALUES (1, ?)").bind(JSON.stringify(body.config)).run();
           return new Response(JSON.stringify({ success: true }), {
             headers: { ...cors, "Content-Type": "application/json" }
@@ -31,6 +37,7 @@ export default {
       if (url.pathname === "/checkin" && request.method === "POST") {
         const body = await request.json();
         const realIp = request.headers.get("CF-Connecting-IP") || body.ip || "";
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_settings (id INTEGER PRIMARY KEY, val TEXT)").run().catch(() => null);
         const row = await env.DB.prepare("SELECT val FROM app_settings WHERE id = 1").first().catch(() => null);
         let cfg = row ? JSON.parse(row.val) : { isAppRunning: true, codes: [] };
         cfg.codes = cfg.codes || [];
@@ -51,7 +58,7 @@ export default {
       }
 
       const tblRow = await env.DB.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('app_settings', '_cf_KV', 'sqlite_sequence') LIMIT 1"
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('app_settings', '_cf_KV', 'sqlite_sequence', 'd1_migrations') LIMIT 1"
       ).first().catch(() => null);
 
       if (tblRow && tblRow.name) {
@@ -101,10 +108,16 @@ export default {
           });
         }
       }
-    }
 
-    return new Response(JSON.stringify({ success: true, data: [] }), {
-      headers: { ...cors, "Content-Type": "application/json" }
-    });
+      return new Response(JSON.stringify({ success: true, data: [] }), {
+        headers: { ...cors, "Content-Type": "application/json" }
+      });
+
+    } catch (err) {
+      return new Response(JSON.stringify({ success: false, error: err.message }), {
+        status: 500,
+        headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
   }
 };
