@@ -1,20 +1,18 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "WORKER-NAME",
-  "main": "src/index.ts",
-  "compatibility_date": "2025-02-04",
-  "observability": {
-    "enabled": true
-  },
-
-  // Add this to your wrangler.jsonc
+  "name": "aloshte-system",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01",
   "kv_namespaces": [
     {
       "binding": "KV",
-      "id": "548fbbd3b4e3403fa3b874cef1e5d4b4",
-      
-      // Optional: preview_id used when running `wrangler dev` for local dev
-      "preview_id": "<ID_OF_PREVIEW_KV_NAMESPACE_FOR_LOCAL_DEVELOPMENT>"
+      "id": "548fbbd3b4e3403fa3b874cef1e5d4b4"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aloshte-db-2",
+      "database_id": "b1cbfb0c-4ad8-4224-8758-8c00357690a9"
     }
   ]
 }
