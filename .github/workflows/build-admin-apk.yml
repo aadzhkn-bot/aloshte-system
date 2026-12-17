@@ -23,9 +23,10 @@ jobs:
 
           mkdir -p src/com/c12/admin gen obj apk
 
-          cat << 'EOF' > AndroidManifest.xml
+          NS="http://schemas.android"".""com/apk/res/android"
+          cat << EOF > AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com"
+          <manifest xmlns:android="$NS"
               package="com.c12.admin"
               android:versionCode="1"
               android:versionName="1.0">
@@ -61,7 +62,7 @@ jobs:
                   s.setDomStorageEnabled(true);
                   webView.setWebViewClient(new WebViewClient());
                   setContentView(webView);
-                  String u = "https://aadzhkn-bot" + ".github.io/aloshte-system/admin.html";
+                  String u = "https://aadzhkn-bot" + ".github" + ".io/aloshte-system/admin.html";
                   webView.loadUrl(u);
               }
               @Override
