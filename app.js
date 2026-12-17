@@ -39,7 +39,7 @@ function resolveCommercialPhoneName(rawModel) {
     const m = rawModel.trim().toUpperCase();
     
     const db = {
-        "RMO-NX1": "Honor X9b", "ALI-NX1": "Honor X9a", "CTR-LX1": "Honor X8a", "TFY-LX1": "Honor X8",
+        "RMO-NX1": "Honor X9a 5G", "ALI-NX1": "Honor X9b", "CTR-LX1": "Honor X8a", "TFY-LX1": "Honor X8",
         "VNE-LX1": "Honor X7", "REA-NX9": "Honor 90", "LRA-NX1": "Honor X7b", "CLK-NX1": "Honor X8b",
         "BVL-AN16": "Honor Magic 6 Pro", "PGT-N19": "Honor Magic 5 Pro",
         "SM-S928B": "Samsung Galaxy S24 Ultra", "SM-S926B": "Samsung Galaxy S24+", "SM-S921B": "Samsung Galaxy S24",
@@ -114,6 +114,7 @@ function openSupportLink() { window.open(appConfig.contactLink || "https://t.me"
 function initApp() {
     if (document.getElementById('btnAdminEnter')) {
         syncConfigFromServer();
+        setInterval(silentAdminSync, 5000);
         return;
     }
     updateChallengeBadge();
@@ -122,11 +123,28 @@ function initApp() {
     syncConfigFromServer();
 
     setInterval(fastStatusSync, 3000);
+    setInterval(() => {
+        const saved = JSON.parse(localStorage.getItem('user_activation_data') || 'null');
+        if (saved && saved.code) reportDeviceToCloud(saved.code);
+    }, 30000);
 
     const netText = document.getElementById('netText');
     if (netText) {
         netText.innerText = typeof AndroidDB !== "undefined" ? "\u25cf \u0623\u0648\u0641\u0644\u0627\u064a\u0646 (\u0634\u0627\u0645\u0644)" : "\u25cf \u0623\u0648\u0646\u0644\u0627\u064a\u0646";
     }
+}
+
+async function silentAdminSync() {
+    try {
+        const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+            const data = await res.json();
+            if (data.config) {
+                appConfig = { ...appConfig, ...data.config };
+                if (typeof renderCodesList === 'function') renderCodesList();
+            }
+        }
+    } catch (e) {}
 }
 
 async function fastStatusSync() {
