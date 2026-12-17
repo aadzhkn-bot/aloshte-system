@@ -476,6 +476,13 @@ function renderCodesList() {
         list.appendChild(div);
     });
 }
+function formatFullAddress(p) {
+    const m = cleanName(p.mahalla) || '-';
+    const z = cleanName(p.zuqaq) || '-';
+    const d = cleanName(p.dar) || '-';
+    return "\u0645\u062d\u0644\u0629 " + m + " / \u0632\u0642\u0627\u0642 " + z + " / \u062f\u0627\u0631 " + d;
+}
+
 function updateChallengeBadge() {
     const b = document.getElementById('searchCounterBadge');
     if (b) b.innerText = "\u0639\u0645\u0644\u064a\u0627\u062a \u0627\u0644\u0628\u062d\u062b: " + searchCount;
@@ -615,7 +622,7 @@ async function executeSearch() {
                     "<div><span>\u0627\u0644\u0645\u0631\u0643\u0632:</span> <strong>" + (p.rc_no || '-') + "</strong></div>" +
                     "<div class='full-row'><span>\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0645\u0648\u064a\u0646:</span> <strong>" + centerName + "</strong></div>" +
                     "<div><span>\u0627\u0644\u0623\u0641\u0631\u0627\u062f:</span> <strong>" + famCount + "</strong></div>" +
-                    "<div><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + (p.mahalla || '-') + "/" + (p.zuqaq || '-') + "/" + (p.dar || '-') + "</strong></div>" +
+                    "<div class='full-row'><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + formatFullAddress(p) + "</strong></div>" +
                     "</div>";
                 const btn = document.createElement('button');
                 btn.className = 'btn-details';
@@ -643,6 +650,7 @@ async function openDetails(p, cachedFam = []) {
         }
     }
     const centerName = cleanName(p.location) || '-';
+    const fullAddr = formatFullAddress(p);
     document.getElementById('familySummaryCard').innerHTML =
         "<div class='res-top'><span class='res-name'>" + cleanName(p.full_name) + "</span><span class='res-gov'>" + (p.gov || '-') + "</span></div>" +
         "<div class='res-meta' style='margin-bottom:0;'>" +
@@ -650,13 +658,13 @@ async function openDetails(p, cachedFam = []) {
         "<div><span>\u0627\u0644\u0645\u0631\u0643\u0632:</span> <strong>" + (p.rc_no || '-') + "</strong></div>" +
         "<div class='full-row'><span>\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0645\u0648\u064a\u0646:</span> <strong>" + centerName + "</strong></div>" +
         "<div><span>\u0627\u0644\u0623\u0641\u0631\u0627\u062f:</span> <strong>" + fam.length + "</strong></div>" +
-        "<div><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + (p.mahalla || '-') + "/" + (p.zuqaq || '-') + "/" + (p.dar || '-') + "</strong></div></div>";
+        "<div class='full-row'><span>\u0627\u0644\u0639\u0646\u0648\u0627\u0646:</span> <strong>" + fullAddr + "</strong></div></div>";
     const famGrid = document.getElementById('familyGrid');
     famGrid.innerHTML = '';
     fam.forEach((m, idx) => {
         const mName = cleanName(m.full_name);
         const mMother = cleanName(m.mother_full) || '-';
-        const shareText = mName + " | " + mMother + " | " + (m.birth_year || '-') + " | " + (m.gov || '-') + " | " + (m.ration_no || '-');
+        const shareText = "\u0627\u0644\u0627\u0633\u0645: " + mName + " | \u0627\u0644\u0623\u0645: " + mMother + " | \u0627\u0644\u0645\u0648\u0627\u0644\u064a\u062f: " + (m.birth_year || '-') + " | \u0627\u0644\u0645\u062d\u0627\u0641\u0638\u0629: " + (m.gov || p.gov || '-') + " | \u0627\u0644\u0628\u0637\u0627\u0642\u0629: " + (m.ration_no || p.ration_no || '-') + " | \u0627\u0644\u0639\u0646\u0648\u0627\u0646: " + fullAddr;
         const card = document.createElement('div');
         card.className = 'member-card';
         card.innerHTML =
@@ -683,7 +691,24 @@ async function openDetails(p, cachedFam = []) {
     });
 }
 
-function copyMember(text) { navigator.clipboard.writeText(text).then(() => showToast("\u062a\u0645 \u0627\u0644\u0646\u0633\u062e")); }
+function copyMember(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("\u062a\u0645 \u0627\u0644\u0646\u0633\u062e")).catch(() => fallbackCopy(text));
+    } else {
+        fallbackCopy(text);
+    }
+}
+
+function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast("\u062a\u0645 \u0627\u0644\u0646\u0633\u062e");
+}
+
 function shareMember(text) { if (navigator.share) navigator.share({ title: 'Data', text: text }).catch(() => {}); else copyMember(text); }
-function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
+function showToast(m) { const t = document.getElementById('toast'); if (!t) return; t.innerText = m; t.style.display = 'block'; clearTimeout(window._tt); window._tt = setTimeout(() => t.style.display = 'none', 2000); }
 initApp();
