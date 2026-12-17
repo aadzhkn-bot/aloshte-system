@@ -19,49 +19,9 @@ jobs:
       - name: Build Admin C12 APK
         run: |
           mkdir -p admin_app/src/main/java/com/c12/admin
-          cat << 'EOF' > admin_app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com" package="com.c12.admin">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <application android:label="تحكم C12" android:theme="@android:style/Theme.NoTitleBar" android:usesCleartextTraffic="true">
-                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIgcGFja2FnZT0iY29tLmMxMi5hZG1pbiI+CiAgICA8dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLklOVEVSTkVUIiAvPgogICAgPGFwcGxpY2F0aW9uIGFuZHJvaWQ6bGFiZWw9Itiq2K3Zg9mFIEMxMiIgYW5kcm9pZDp0aGVtZT0iQGFuZHJvaWQ6c3R5bGUvVGhlbWUuTm9UaXRsZUJhciIgYW5kcm9pZDp1c2VzQ2xlYXJ0ZXh0VHJhZmZpYz0idHJ1ZSI+CiAgICAgICAgPGFjdGl2aXR5IGFuZHJvaWQ6bmFtZT0iLk1haW5BY3Rpdml0eSIgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIgYW5kcm9pZDpzY3JlZW5PcmllbnRhdGlvbj0icG9ydHJhaXQiPgogICAgICAgICAgICA8aW50ZW50LWZpbHRlcj4KICAgICAgICAgICAgICAgIDxhY3Rpb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5hY3Rpb24uTUFJTiIgLz4KICAgICAgICAgICAgICAgIDxjYXRlZ29yeSBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmNhdGVnb3J5LkxBVU5DSEVSIiAvPgogICAgICAgICAgICA8L2ludGVudC1maWx0ZXI+CiAgICAgICAgPC9hY3Rpdml0eT4KICAgIDwvYXBwbGljYXRpb24+CjwvbWFuaWZlc3Q+" | base64 -d > admin_app/src/main/AndroidManifest.xml
 
-          cat << 'EOF' > admin_app/src/main/java/com/c12/admin/MainActivity.java
-          package com.c12.admin;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-
-          public class MainActivity extends Activity {
-              private WebView wv;
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  wv = new WebView(this);
-                  WebSettings s = wv.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  wv.setWebViewClient(new WebViewClient());
-                  wv.loadUrl(new String(android.util.Base64.decode("aHR0cHM6Ly9hYWR6aGtuLWJvdC5naXRodWIuaW8vYWxvc2h0ZS1zeXN0ZW0vYWRtaW4uaHRtbA==", 0)));
-                  setContentView(wv);
-              }
-              @Override
-              public void onBackPressed() {
-                  if (wv.canGoBack()) wv.goBack();
-                  else super.onBackPressed();
-              }
-          }
-          EOF
+          echo "cGFja2FnZSBjb20uYzEyLmFkbWluOwppbXBvcnQgYW5kcm9pZC5hcHAuQWN0aXZpdHk7CmltcG9ydCBhbmRyb2lkLm9zLkJ1bmRsZTsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlNldHRpbmdzOwppbXBvcnQgYW5kcm9pZC53ZWJraXQuV2ViVmlldzsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlZpZXdDbGllbnQ7CgpwdWJsaWMgY2xhc3MgTWFpbkFjdGl2aXR5IGV4dGVuZHMgQWN0aXZpdHkgewogICAgcHJpdmF0ZSBXZWJWaWV3IHd2OwogICAgQE92ZXJyaWRlCiAgICBwcm90ZWN0ZWQgdm9pZCBvbkNyZWF0ZShCdW5kbGUgc2F2ZWRJbnN0YW5jZVN0YXRlKSB7CiAgICAgICAgc3VwZXIub25DcmVhdGUoc2F2ZWRJbnN0YW5jZVN0YXRlKTsKICAgICAgICB3diA9IG5ldyBXZWJWaWV3KHRoaXMpOwogICAgICAgIFdlYlNldHRpbmdzIHMgPSB3di5nZXRTZXR0aW5ncygpOwogICAgICAgIHMuc2V0SmF2YVNjcmlwdEVuYWJsZWQodHJ1ZSk7CiAgICAgICAgcy5zZXREb21TdG9yYWdlRW5hYmxlZCh0cnVlKTsKICAgICAgICB3di5zZXRXZWJWaWV3Q2xpZW50KG5ldyBXZWJWaWV3Q2xpZW50KCkpOwogICAgICAgIHd2LmxvYWRVcmwoImh0dHBzOi8vYWFkemhrbi1ib3QuZ2l0aHViLmlvL2Fsb3NodGUtc3lzdGVtL2FkbWluLmh0bWwiKTsKICAgICAgICBzZXRDb250ZW50Vmlldyh3dik7CiAgICB9CiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9uQmFja1ByZXNzZWQoKSB7CiAgICAgICAgaWYgKHd2LmNhbkdvQmFjaygpKSB3di5nb0JhY2soKTsKICAgICAgICBlbHNlIHN1cGVyLm9uQmFja1ByZXNzZWQoKTsKICAgIH0KfQ==" | base64 -d > admin_app/src/main/java/com/c12/admin/MainActivity.java
 
           PLATFORM=$(ls $ANDROID_HOME/platforms | sort -V | tail -n 1)
           BUILD_TOOLS=$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)
@@ -77,4 +37,3 @@ jobs:
         with:
           name: Admin-C12-APK
           path: Admin-C12.apk
-
