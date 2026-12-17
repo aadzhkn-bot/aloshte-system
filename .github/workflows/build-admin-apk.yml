@@ -15,7 +15,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build Admin C12 APK
         run: |
           mkdir -p admin_app/src/main/java/com/c12/admin
@@ -23,17 +22,18 @@ jobs:
 
           echo "cGFja2FnZSBjb20uYzEyLmFkbWluOwppbXBvcnQgYW5kcm9pZC5hcHAuQWN0aXZpdHk7CmltcG9ydCBhbmRyb2lkLm9zLkJ1bmRsZTsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlNldHRpbmdzOwppbXBvcnQgYW5kcm9pZC53ZWJraXQuV2ViVmlldzsKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlZpZXdDbGllbnQ7CgpwdWJsaWMgY2xhc3MgTWFpbkFjdGl2aXR5IGV4dGVuZHMgQWN0aXZpdHkgewogICAgcHJpdmF0ZSBXZWJWaWV3IHd2OwogICAgQE92ZXJyaWRlCiAgICBwcm90ZWN0ZWQgdm9pZCBvbkNyZWF0ZShCdW5kbGUgc2F2ZWRJbnN0YW5jZVN0YXRlKSB7CiAgICAgICAgc3VwZXIub25DcmVhdGUoc2F2ZWRJbnN0YW5jZVN0YXRlKTsKICAgICAgICB3diA9IG5ldyBXZWJWaWV3KHRoaXMpOwogICAgICAgIFdlYlNldHRpbmdzIHMgPSB3di5nZXRTZXR0aW5ncygpOwogICAgICAgIHMuc2V0SmF2YVNjcmlwdEVuYWJsZWQodHJ1ZSk7CiAgICAgICAgcy5zZXREb21TdG9yYWdlRW5hYmxlZCh0cnVlKTsKICAgICAgICB3di5zZXRXZWJWaWV3Q2xpZW50KG5ldyBXZWJWaWV3Q2xpZW50KCkpOwogICAgICAgIHd2LmxvYWRVcmwoImh0dHBzOi8vYWFkemhrbi1ib3QuZ2l0aHViLmlvL2Fsb3NodGUtc3lzdGVtL2FkbWluLmh0bWwiKTsKICAgICAgICBzZXRDb250ZW50Vmlldyh3dik7CiAgICB9CiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9uQmFja1ByZXNzZWQoKSB7CiAgICAgICAgaWYgKHd2LmNhbkdvQmFjaygpKSB3di5nb0JhY2soKTsKICAgICAgICBlbHNlIHN1cGVyLm9uQmFja1ByZXNzZWQoKTsKICAgIH0KfQ==" | base64 -d > admin_app/src/main/java/com/c12/admin/MainActivity.java
 
-          PLATFORM=$(ls $ANDROID_HOME/platforms | sort -V | tail -n 1)
-          BUILD_TOOLS=$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          PLATFORM=$(ls $SDK_ROOT/platforms | sort -V | tail -n 1)
+          BUILD_TOOLS=$(ls $SDK_ROOT/build-tools | sort -V | tail -n 1)
           mkdir -p build/gen build/obj build/apk
-          $ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt package -f -m -J build/gen -M admin_app/src/main/AndroidManifest.xml -I $ANDROID_HOME/platforms/$PLATFORM/android.jar
-          javac -source 1.8 -target 1.8 -d build/obj -cp $ANDROID_HOME/platforms/$PLATFORM/android.jar build/gen/com/c12/admin/R.java admin_app/src/main/java/com/c12/admin/MainActivity.java
-          $ANDROID_HOME/build-tools/$BUILD_TOOLS/d8 --lib $ANDROID_HOME/platforms/$PLATFORM/android.jar --output build/apk build/obj/com/c12/admin/*.class
-          $ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt package -f -M admin_app/src/main/AndroidManifest.xml -I $ANDROID_HOME/platforms/$PLATFORM/android.jar -F build/unsigned.apk
+          $SDK_ROOT/build-tools/$BUILD_TOOLS/aapt package -f -m -J build/gen -M admin_app/src/main/AndroidManifest.xml -I $SDK_ROOT/platforms/$PLATFORM/android.jar
+          javac -source 1.8 -target 1.8 -d build/obj -cp $SDK_ROOT/platforms/$PLATFORM/android.jar build/gen/com/c12/admin/R.java admin_app/src/main/java/com/c12/admin/MainActivity.java
+          $SDK_ROOT/build-tools/$BUILD_TOOLS/d8 --lib $SDK_ROOT/platforms/$PLATFORM/android.jar --output build/apk build/obj/com/c12/admin/*.class
+          $SDK_ROOT/build-tools/$BUILD_TOOLS/aapt package -f -M admin_app/src/main/AndroidManifest.xml -I $SDK_ROOT/platforms/$PLATFORM/android.jar -F build/unsigned.apk
           cd build/apk && zip -u ../unsigned.apk classes.dex && cd ../..
-          $ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign -f 4 build/unsigned.apk build/aligned.apk
+          $SDK_ROOT/build-tools/$BUILD_TOOLS/zipalign -f 4 build/unsigned.apk build/aligned.apk
           keytool -genkeypair -v -keystore build/admin.jks -alias c12 -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=C12,O=Aloshte,C=IQ"
-          $ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner sign --ks build/admin.jks --ks-pass pass:123456 --out Admin-C12.apk build/aligned.apk
+          $SDK_ROOT/build-tools/$BUILD_TOOLS/apksigner sign --ks build/admin.jks --ks-pass pass:123456 --out Admin-C12.apk build/aligned.apk
 
       - uses: actions/upload-artifact@v4
         with:
