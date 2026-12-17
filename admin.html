@@ -2,154 +2,158 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>لوحة إدارة - C12</title>
     <link href="https://googleapis.com" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-        body { margin: 0; background: #f1f5f9; color: #0f172a; padding: 12px; }
-        .login-wrap {
-            max-width: 380px; margin: 60px auto; background: #fff; padding: 26px 20px;
-            border-radius: 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); text-align: center;
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: #0f172a; color: #f8fafc; padding: 14px; }
+        .login-card {
+            max-width: 380px; margin: 70px auto; background: #1e293b;
+            padding: 24px 18px; border-radius: 22px; text-align: center;
+            border: 1.5px solid #38bdf8; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
         }
-        .inp {
-            width: 100%; padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 12px;
-            font-size: 14px; font-weight: 700; outline: none; text-align: center; background: #f8fafc;
+        .c12-badge {
+            background: #0f172a; color: #38bdf8; border: 2px solid #38bdf8;
+            width: 54px; height: 54px; border-radius: 14px; margin: 0 auto 10px;
+            display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px;
         }
-        .inp:focus { border-color: #1e3a8a; background: #fff; }
+        input, select {
+            width: 100%; padding: 10px 14px; border-radius: 50px; border: 1.5px solid #475569;
+            background: #0f172a; color: #fff; font-size: 14.5px; font-weight: 700; margin-bottom: 10px; outline: none;
+        }
         .btn {
-            width: 100%; background: #1e3a8a; color: #fff; border: none; padding: 10px;
-            border-radius: 12px; font-size: 14.5px; font-weight: 800; cursor: pointer;
+            width: 100%; border: none; padding: 11px; border-radius: 50px;
+            font-size: 15px; font-weight: 800; cursor: pointer; color: #fff; background: #1a66ff;
+        }
+        #adminPanel { display: none; max-width: 520px; margin: 0 auto; padding-bottom: 40px; }
+        .panel-header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #1e293b; padding: 10px 14px; border-radius: 50px; margin-bottom: 12px; border: 1px solid #334155;
         }
         .card {
-            max-width: 520px; margin: 0 auto 12px; background: #fff; padding: 14px;
-            border-radius: 18px; box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+            background: #f8fafc; color: #0f172a; border-radius: 18px;
+            padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
         }
-        h3 { margin: 0 0 10px; font-size: 15.5px; color: #0f172a; }
-        .field-box { margin-bottom: 10px; text-align: right; }
-        .field-lbl { display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 4px; }
-        .field-row { display: grid; grid-template-columns: 1fr 78px; gap: 6px; }
-        .btn-mini {
-            background: #0284c7; color: #fff; border: none; border-radius: 11px;
-            font-size: 12.5px; font-weight: 800; cursor: pointer;
+        .card h3 { margin: 0 0 10px; font-size: 15.5px; color: #0f172a; }
+        .card input, .card select { background: #fff; color: #0f172a; border-color: #cbd5e1; margin-bottom: 0; }
+        .field-row { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; }
+        .field-label { font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 4px; display: block; }
+        .btn-save-mini {
+            background: #0284c7; color: #fff; border: none; padding: 10px 16px;
+            border-radius: 50px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap;
         }
-        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .btn-red { background: #dc2626; }
-        .btn-green { background: #16a34a; }
+        .power-row { display: flex; gap: 8px; }
+        .btn-on { flex: 1; background: #16a34a; color: #fff; border: none; padding: 10px; border-radius: 50px; font-weight: 800; cursor: pointer; }
+        .btn-off { flex: 1; background: #dc2626; color: #fff; border: none; padding: 10px; border-radius: 50px; font-weight: 800; cursor: pointer; }
         .code-item {
-            border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 10px;
-            margin-bottom: 8px; background: #f8fafc;
+            background: #fff; border: 1.5px solid #cbd5e1; border-radius: 14px;
+            padding: 10px; margin-top: 8px;
         }
-        .code-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-        .code-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 7px; }
+        .code-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .code-actions { display: flex; gap: 5px; margin-top: 7px; }
         .act-btn {
-            border: none; padding: 6px 4px; border-radius: 8px; font-size: 11.5px;
-            font-weight: 800; cursor: pointer; color: #fff;
+            flex: 1; border: none; padding: 6px 4px; border-radius: 50px;
+            color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;
         }
         #toast {
             display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-            background: #0f172a; color: #fff; padding: 8px 18px; border-radius: 50px; font-size: 13px; z-index: 9999;
+            background: #0f172a; color: #fff; padding: 9px 20px; border-radius: 50px; font-size: 13.5px; z-index: 9999; border: 1px solid #38bdf8;
         }
     </style>
 </head>
 <body>
-    <div id="loginBox" class="login-wrap">
-        <h2 style="margin:0 0 16px; color:#1e3a8a;">🔐 دخول المطور</h2>
-        <input type="password" id="adminPassInput" class="inp" style="margin-bottom:10px;" placeholder="أدخل كلمة المرور (112233)" onkeypress="if(event.key==='Enter') checkAdminLogin()">
-        <button id="btnAdminEnter" class="btn" onclick="checkAdminLogin()">دخول لوحة التحكم</button>
-        <p id="loginErr" style="color:#dc2626; font-size:13px; font-weight:700; margin-top:8px;"></p>
+    <div id="loginBox" class="login-card">
+        <div class="c12-badge">C12</div>
+        <h2 style="margin:0 0 12px;">🔐 دخول المطور</h2>
+        <input type="password" id="adminPassInput" placeholder="أدخل رمز الدخول..." onkeypress="if(event.key==='Enter') unlockAdmin()">
+        <button id="btnAdminEnter" class="btn" onclick="unlockAdmin()">دخول لوحة التحكم</button>
+        <p id="loginErr" style="color:#f87171; font-size:13px; margin:8px 0 0;"></p>
     </div>
 
-    <div id="adminPanel" style="display:none;">
-        <div class="card" style="background:#0f172a; color:#fff; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:800; font-size:16px;">⚙️ لوحة تحكم المطور</span>
+    <div id="adminPanel">
+        <div class="panel-header">
+            <strong style="font-size:15px;">⚙ لوحة تحكم المطور</strong>
             <div style="display:flex; gap:6px;">
-                <button onclick="manualRefreshAdmin()" style="background:#0284c7; color:#fff; border:none; padding:5px 10px; border-radius:8px; font-weight:700; font-size:12px;">🔄 تحديث الحالة</button>
-                <button onclick="location.reload()" style="background:#334155; color:#fff; border:none; padding:5px 10px; border-radius:8px; font-weight:700; font-size:12px;">خروج</button>
+                <button onclick="syncConfigFromServer()" style="background:#0284c7; color:#fff; border:none; padding:5px 12px; border-radius:50px; font-weight:800; cursor:pointer;">🔄 تحديث الحالة</button>
+                <button onclick="location.reload()" style="background:#dc2626; color:#fff; border:none; padding:5px 12px; border-radius:50px; font-weight:800; cursor:pointer;">خروج</button>
             </div>
         </div>
 
         <div class="card">
             <h3>🚨 حالة التطبيق (إيقاف / تشغيل شامل)</h3>
-            <div class="row-2">
-                <button class="btn btn-red" onclick="setGlobalAppPower(false)">⛔ إيقاف التطبيق</button>
-                <button class="btn btn-green" onclick="setGlobalAppPower(true)">✅ تشغيل التطبيق</button>
+            <div class="power-row">
+                <button class="btn-off" onclick="setGlobalAppPower(false)">⛔ إيقاف التطبيق</button>
+                <button class="btn-on" onclick="setGlobalAppPower(true)">✅ تشغيل التطبيق</button>
             </div>
         </div>
+
         <div class="card">
             <h3>🎨 تخصيص الشعار والإعلان وبيانات التواصل (تحديث مستقل)</h3>
 
-            <div class="field-box">
-                <label class="field-lbl">🏷️ نص الشعار / اللوكو (يظهر بأعلى التطبيق وشريط الإعلان):</label>
-                <div class="field-row">
-                    <input type="text" id="logoInput" class="inp" placeholder="مثال: C12">
-                    <button class="btn-mini" onclick="updateSingleField('logoText', 'logoInput')">تحديث</button>
-                </div>
+            <span class="field-label">🏷 نص الشعار / اللوكو (يظهر بأعلى التطبيق وشريط الإعلان):</span>
+            <div class="field-row">
+                <input type="text" id="cfgLogoText" placeholder="مثال: C12">
+                <button class="btn-save-mini" onclick="updateSingleField('logoText', 'cfgLogoText')">تحديث</button>
             </div>
 
-            <div class="field-box">
-                <label class="field-lbl">📢 نص شريط الإعلان المتحرك (من اليسار لليمين):</label>
-                <div class="field-row">
-                    <input type="text" id="announcementInput" class="inp" placeholder="تم تصميم التطبيق بواسطة CODE 12">
-                    <button class="btn-mini" onclick="updateSingleField('announcement', 'announcementInput')">تحديث</button>
-                </div>
+            <span class="field-label">📢 نص شريط الإعلان المتحرك (من اليسار لليمين):</span>
+            <div class="field-row">
+                <input type="text" id="cfgAnnouncement" placeholder="اكتب الإعلان المتحرك هنا...">
+                <button class="btn-save-mini" onclick="updateSingleField('announcement', 'cfgAnnouncement')">تحديث</button>
             </div>
 
-            <div class="field-box">
-                <label class="field-lbl">✍️ الكليشة / المعرّف أسفل زر التواصل في شاشة القفل:</label>
-                <div class="field-row">
-                    <input type="text" id="contactCaptionInput" class="inp" placeholder="مثال: @CODE12">
-                    <button class="btn-mini" onclick="updateSingleField('contactCaption', 'contactCaptionInput')">تحديث</button>
-                </div>
+            <span class="field-label">✍ الكليشة / المعرّف أسفل زر التواصل في شاشة القفل:</span>
+            <div class="field-row">
+                <input type="text" id="cfgContactCaption" placeholder="مثال: @CODE12 أو واتساب 077...">
+                <button class="btn-save-mini" onclick="updateSingleField('contactCaption', 'cfgContactCaption')">تحديث</button>
             </div>
 
-            <div class="field-box" style="margin-bottom:0;">
-                <label class="field-lbl">🔗 رابط زر التواصل (واتساب أو تليجرام):</label>
-                <div class="field-row">
-                    <input type="text" id="contactLinkInput" class="inp" placeholder="https://t.me...">
-                    <button class="btn-mini" onclick="updateSingleField('contactLink', 'contactLinkInput')">تحديث</button>
-                </div>
+            <span class="field-label">🔗 رابط زر التواصل (واتساب أو تليجرام):</span>
+            <div class="field-row" style="margin-bottom:0;">
+                <input type="text" id="cfgContactLink" placeholder="https://t.me">
+                <button class="btn-save-mini" onclick="updateSingleField('contactLink', 'cfgContactLink')">تحديث</button>
             </div>
         </div>
 
         <div class="card">
             <h3>🔑 توليد وإدارة الأكواد ومتابعة المتصلين</h3>
-            <div style="display:grid; grid-template-columns: 1fr 110px; gap:6px; margin-bottom:6px;">
-                <input type="text" id="newCodeNote" class="inp" placeholder="اسم المستلم...">
-                <select id="newCodeDuration" class="inp">
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
+                <input type="text" id="newCodeNote" placeholder="اسم المستلم...">
+                <select id="newCodeDuration" style="width:130px;">
                     <option value="daily">يومي</option>
                     <option value="monthly">شهري</option>
                     <option value="yearly">سنوي</option>
                     <option value="lifetime">مدى الحياة</option>
                 </select>
             </div>
-            <input type="text" id="customCodeInput" class="inp" style="margin-bottom:8px;" placeholder="كود اختياري (اتركه فارغاً للتوليد التلقائي)">
+            <div style="margin-bottom:8px;">
+                <input type="text" id="customCodeInput" placeholder="كود اختياري (اتركه فارغاً للتوليد التلقائي)">
+            </div>
             <button class="btn" onclick="generateNewCode()">+ توليد وحفظ الكود</button>
-            <div id="codesList" style="margin-top:12px;"></div>
+            <div id="codesList"></div>
         </div>
     </div>
 
     <div id="toast"></div>
-    <script src="./app.js?v=6"></script>
+    <script src="./app.js?v=20"></script>
     <script>
-        function checkAdminLogin() {
+        function unlockAdmin() {
             const pass = document.getElementById('adminPassInput').value.trim();
             if (pass === "112233") {
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
-                setTimeout(() => {
-                    document.getElementById('logoInput').value = appConfig.logoText || "C12";
-                    document.getElementById('announcementInput').value = appConfig.announcement || "";
-                    document.getElementById('contactCaptionInput').value = appConfig.contactCaption || "";
-                    document.getElementById('contactLinkInput').value = appConfig.contactLink || "";
-                }, 500);
+                loadAdminFields();
             } else {
-                document.getElementById('loginErr').innerText = "❌ كلمة المرور غير صحيحة";
+                document.getElementById('loginErr').innerText = "رمز الدخول غير صحيح";
             }
         }
-        function manualRefreshAdmin() {
-            syncConfigFromServer();
-            showToast("✅ تم تحديث قائمة المتصلين والأكواد");
+        function loadAdminFields() {
+            document.getElementById('cfgLogoText').value = appConfig.logoText || "C12";
+            document.getElementById('cfgAnnouncement').value = appConfig.announcement || "";
+            document.getElementById('cfgContactCaption').value = appConfig.contactCaption || "@CODE12";
+            document.getElementById('cfgContactLink').value = appConfig.contactLink || "https://t.me";
+            renderCodesList();
         }
     </script>
 </body>
