@@ -34,6 +34,41 @@ function getDeviceId() {
     }
     return id;
 }
+function resolveCommercialPhoneName(rawModel) {
+    if (!rawModel) return "Unknown Device";
+    const m = rawModel.trim().toUpperCase();
+    
+    const db = {
+        "RMO-NX1": "Honor X9b", "ALI-NX1": "Honor X9a", "CTR-LX1": "Honor X8a", "TFY-LX1": "Honor X8",
+        "VNE-LX1": "Honor X7", "REA-NX9": "Honor 90", "LRA-NX1": "Honor X7b", "CLK-NX1": "Honor X8b",
+        "BVL-AN16": "Honor Magic 6 Pro", "PGT-N19": "Honor Magic 5 Pro",
+        "SM-S928B": "Samsung Galaxy S24 Ultra", "SM-S926B": "Samsung Galaxy S24+", "SM-S921B": "Samsung Galaxy S24",
+        "SM-S918B": "Samsung Galaxy S23 Ultra", "SM-S916B": "Samsung Galaxy S23+", "SM-S911B": "Samsung Galaxy S23",
+        "SM-S908E": "Samsung Galaxy S22 Ultra", "SM-A556E": "Samsung Galaxy A55", "SM-A546E": "Samsung Galaxy A54",
+        "SM-A536E": "Samsung Galaxy A53", "SM-A356E": "Samsung Galaxy A35", "SM-A346E": "Samsung Galaxy A34",
+        "SM-A256E": "Samsung Galaxy A25", "SM-A245F": "Samsung Galaxy A24", "SM-A155F": "Samsung Galaxy A15",
+        "SM-A145F": "Samsung Galaxy A14", "SM-A055F": "Samsung Galaxy A05", "SM-A057F": "Samsung Galaxy A05s",
+        "23049PCD8G": "Xiaomi Poco F5", "2311DRK48G": "Xiaomi Poco X6 Pro", "23122PCD1G": "Xiaomi Poco X6",
+        "22101316G": "Redmi Note 12 Pro", "23021RAAEG": "Redmi Note 12", "23129RAA4G": "Redmi Note 13",
+        "2312DRA50G": "Redmi Note 13 Pro", "23090RA98G": "Redmi Note 13 Pro+", "23106RN0DA": "Redmi 13C",
+        "CPH2591": "Oppo Reno 11F", "CPH2599": "Oppo Reno 11", "CPH2525": "Oppo Reno 10",
+        "CPH2477": "Oppo A78", "CPH2557": "Oppo A58", "CPH2577": "Oppo A38",
+        "RMX3840": "Realme 12 Pro+", "RMX3741": "Realme 11 Pro+", "RMX3771": "Realme 11 Pro", "RMX3830": "Realme C67"
+    };
+    if (db[m]) return db[m] + " (" + rawModel + ")";
+
+    if (m.startsWith("SM-S9")) return "Samsung Galaxy S Series (" + rawModel + ")";
+    if (m.startsWith("SM-A")) return "Samsung Galaxy A Series (" + rawModel + ")";
+    if (m.startsWith("SM-M")) return "Samsung Galaxy M Series (" + rawModel + ")";
+    if (m.startsWith("SM-")) return "Samsung Galaxy (" + rawModel + ")";
+    if (m.includes("-NX") || m.includes("-LX")) return "Honor Smartphone (" + rawModel + ")";
+    if (m.startsWith("CPH")) return "Oppo Smartphone (" + rawModel + ")";
+    if (m.startsWith("RMX")) return "Realme Smartphone (" + rawModel + ")";
+    if (/^\d{7,10}[A-Z]{1,2}$/.test(m)) return "Xiaomi / Redmi / Poco (" + rawModel + ")";
+    if (m.startsWith("V2")) return "Vivo Smartphone (" + rawModel + ")";
+
+    return rawModel;
+}
 
 async function getRealDeviceInfo() {
     const id = getDeviceId();
@@ -43,8 +78,6 @@ async function getRealDeviceInfo() {
             const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']);
             if (hints.model && hints.model.trim() !== "" && hints.model.trim() !== "K") {
                 model = hints.model.trim();
-            } else if (hints.platform) {
-                model = hints.platform + (hints.platformVersion ? " " + hints.platformVersion.split('.')[0] : "");
             }
         }
     } catch (e) {}
@@ -55,18 +88,21 @@ async function getRealDeviceInfo() {
         if (m && m[1] && m[1].trim() !== "K") {
             model = m[1].replace(/Build\/.*/i, '').trim();
         } else if (/iPhone/i.test(ua)) {
-            model = "iPhone";
+            model = "Apple iPhone";
         } else if (/iPad/i.test(ua)) {
-            model = "iPad";
+            model = "Apple iPad";
         } else if (/Android/i.test(ua)) {
             const ver = ua.match(/Android\s([\d.]+)/i);
-            model = "Android" + (ver ? " " + ver[1] : " Phone");
+            model = "Android" + (ver ? " " + ver[1] : " Device");
         } else {
-            model = "PC Browser";
+            model = "Windows / Mac PC";
         }
     }
-    return { id: id, name: model + " (" + id + ")" };
+
+    const fullPhoneName = resolveCommercialPhoneName(model);
+    return { id: id, name: fullPhoneName + " [" + id + "]" };
 }
+
 function cleanName(str) { return (str || '').replace(/\s+/g, ' ').trim(); }
 
 function exitApplication() {
@@ -75,7 +111,6 @@ function exitApplication() {
 }
 
 function openSupportLink() { window.open(appConfig.contactLink || "https://t.me", '_blank'); }
-
 function initApp() {
     if (document.getElementById('btnAdminEnter')) {
         syncConfigFromServer();
@@ -85,10 +120,29 @@ function initApp() {
     renderGovButtons();
     checkActivationState();
     syncConfigFromServer();
+
+    setInterval(fastStatusSync, 3000);
+
     const netText = document.getElementById('netText');
     if (netText) {
         netText.innerText = typeof AndroidDB !== "undefined" ? "\u25cf \u0623\u0648\u0641\u0644\u0627\u064a\u0646 (\u0634\u0627\u0645\u0644)" : "\u25cf \u0623\u0648\u0646\u0644\u0627\u064a\u0646";
     }
+}
+
+async function fastStatusSync() {
+    if (document.getElementById('btnAdminEnter')) return;
+    try {
+        const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+            const data = await res.json();
+            if (data.config) {
+                appConfig = { ...appConfig, ...data.config };
+                localStorage.setItem('app_global_config', JSON.stringify(appConfig));
+                applyGlobalConfig();
+                checkActivationState();
+            }
+        }
+    } catch (e) {}
 }
 
 function showSuspendedMessage(show) {
@@ -111,11 +165,11 @@ function showSuspendedMessage(show) {
         suspendScreen.style.display = 'none';
     }
 }
-
 function checkActivationState() {
     const lockScreen = document.getElementById('activationLockScreen');
     if (!lockScreen) return;
     if (appConfig.isAppRunning === false) {
+        lockScreen.style.display = 'none';
         showSuspendedMessage(true);
         return;
     }
@@ -155,17 +209,27 @@ function checkActivationState() {
     showSuspendedMessage(false);
     lockScreen.style.display = 'none';
 }
+
 async function reportDeviceToCloud(codeStr) {
     try {
         const dev = await getRealDeviceInfo();
         let clientIp = "";
-        try {
-            const ipRes = await fetch(atob("aHR0cHM6Ly9hcGkuaXBpZnkub3JnP2Zvcm1hdD1qc29u"));
-            if (ipRes.ok) {
-                const ipData = await ipRes.json();
-                clientIp = ipData.ip || "";
-            }
-        } catch (e) {}
+        const ipApis = [
+            atob("aHR0cHM6Ly9hcGkuaXBpZnkub3JnP2Zvcm1hdD1qc29u"),
+            atob("aHR0cHM6Ly9hcGk2NC5pcGlmeS5vcmc/Zm9ybWF0PWpzb24=")
+        ];
+        for (const url of ipApis) {
+            try {
+                const ipRes = await fetch(url, { cache: "no-store" });
+                if (ipRes.ok) {
+                    const ipData = await ipRes.json();
+                    if (ipData.ip) {
+                        clientIp = ipData.ip;
+                        break;
+                    }
+                }
+            } catch (e) {}
+        }
 
         await fetch(CLOUD_SYNC_URL + "/checkin", {
             method: "POST",
@@ -189,7 +253,7 @@ async function verifyActivationCode() {
     }
     errEl.innerText = "\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0642\u0642...";
     try {
-        const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now());
+        const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
             const data = await res.json();
             if (data.config) {
@@ -226,10 +290,9 @@ async function verifyActivationCode() {
     if (matched.active === false) showSuspendedMessage(true);
     else showToast("\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0628\u0646\u062c\u0627\u062d");
 }
-
 async function syncConfigFromServer() {
     try {
-        const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now());
+        const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
             const data = await res.json();
             if (data.config) {
@@ -257,7 +320,7 @@ async function saveConfigToServer() {
     localStorage.setItem('app_global_config', JSON.stringify(appConfig));
     applyGlobalConfig();
     try {
-        const latestRes = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now());
+        const latestRes = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now(), { cache: "no-store" });
         if (latestRes.ok) {
             const latestData = await latestRes.json();
             if (latestData.config && latestData.config.codes) {
@@ -266,6 +329,7 @@ async function saveConfigToServer() {
                     if (remoteCode && !localCode._resetting) {
                         if (!localCode.deviceId && remoteCode.deviceId) localCode.deviceId = remoteCode.deviceId;
                         if (remoteCode.deviceName) localCode.deviceName = remoteCode.deviceName;
+                        if (remoteCode.ip) localCode.ip = remoteCode.ip;
                         if (remoteCode.lastSeen && (!localCode.lastSeen || remoteCode.lastSeen > localCode.lastSeen)) {
                             localCode.lastSeen = remoteCode.lastSeen;
                         }
@@ -284,7 +348,7 @@ async function saveConfigToServer() {
             showToast("\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u0641\u064a \u0627\u0644\u0633\u062d\u0627\u0628\u0629 \u0628\u0646\u062c\u0627\u062d");
         } else {
             const errObj = await res.json().catch(() => ({}));
-            alert("خطأ السيرفر: " + (errObj.error || res.status));
+            alert("\u062e\u0637\u0623 \u0627\u0644\u0633\u064a\u0631\u0641\u0631: " + (errObj.error || res.status));
             showToast("\u062a\u0639\u0630\u0631 \u0627\u0644\u062d\u0641\u0638");
         }
     } catch (e) {
@@ -333,7 +397,7 @@ function generateNewCode() {
     const customVal = (document.getElementById('customCodeInput')?.value || '').trim().toUpperCase();
     const finalCode = customVal || ("IQ-" + Math.floor(100000 + Math.random() * 900000));
     appConfig.codes = appConfig.codes || [];
-    appConfig.codes.unshift({ code: finalCode, note: note, type: type, active: true, deviceId: null, deviceName: null, lastSeen: null });
+    appConfig.codes.unshift({ code: finalCode, note: note, type: type, active: true, deviceId: null, deviceName: null, ip: null, lastSeen: null });
     document.getElementById('newCodeNote').value = '';
     if (document.getElementById('customCodeInput')) document.getElementById('customCodeInput').value = '';
     renderCodesList();
@@ -349,6 +413,7 @@ function toggleCodeActive(index) {
 function resetCodeDevice(index) {
     appConfig.codes[index].deviceId = null;
     appConfig.codes[index].deviceName = null;
+    appConfig.codes[index].ip = null;
     appConfig.codes[index].lastSeen = null;
     appConfig.codes[index].active = true;
     appConfig.codes[index]._resetting = true;
@@ -375,6 +440,7 @@ function renderCodesList() {
         else if (c.deviceId || c.lastSeen) statusBadge = "<span style='color:#2563eb;font-size:11px;font-weight:800;'>\u26aa \u0645\u0641\u0639\u0651\u0644 (\u063a\u064a\u0631 \u0645\u062a\u0635\u0644)</span>";
 
         const devLabel = c.deviceName || c.deviceId || "\u0645\u0641\u062a\u0648\u062d \u0644\u0623\u0648\u0644 \u062c\u0647\u0627\u0632";
+        const ipLabel = c.ip ? (" | IP: " + c.ip) : "";
         const div = document.createElement('div');
         div.className = 'code-item';
         div.style.borderColor = isActive ? '#cbd5e1' : '#fca5a5';
@@ -382,7 +448,7 @@ function renderCodesList() {
             "<div class='code-top'>" +
             "<div><strong style='font-size:14px;'>" + c.code + "</strong> <span style='font-size:12px;color:#475569;'>(" + c.note + " - " + c.type + ")</span></div>" +
             "<div>" + statusBadge + "</div></div>" +
-            "<div style='font-size:11.5px;color:#334155;margin-bottom:3px;'>\ud83d\udcf1 \u0627\u0644\u062c\u0647\u0627\u0632: <b>" + devLabel + "</b></div>" +
+            "<div style='font-size:11.5px;color:#334155;margin-bottom:3px;'>\ud83d\udcf1 \u0627\u0644\u062c\u0647\u0627\u0632: <b>" + devLabel + ipLabel + "</b></div>" +
             "<div style='font-size:11px;color:#64748b;'>\u0627\u0644\u062d\u0627\u0644\u0629: <b style='color:" + (isActive ? "#16a34a" : "#dc2626") + ";'>" + (isActive ? "\u064a\u0639\u0645\u0644" : "\u0645\u0648\u0642\u0648\u0641") + "</b></div>" +
             "<div class='code-actions'>" +
             "<button class='act-btn' style='background:#0284c7;' onclick=\"copyMember('" + c.code + "')\">\ud83d\udccb \u0646\u0633\u062e</button>" +
@@ -439,6 +505,7 @@ function backToResults() {
     document.getElementById('detailsView').style.display = 'none';
     document.getElementById('resultsView').style.display = 'flex';
 }
+
 async function executeSearch() {
     const nameVal = document.getElementById('searchNameInput').value.trim();
     const rationVal = document.getElementById('searchRationInput').value.trim();
@@ -602,4 +669,3 @@ function copyMember(text) { navigator.clipboard.writeText(text).then(() => showT
 function shareMember(text) { if (navigator.share) navigator.share({ title: 'Data', text: text }).catch(() => {}); else copyMember(text); }
 function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2000); }
 initApp();
-
