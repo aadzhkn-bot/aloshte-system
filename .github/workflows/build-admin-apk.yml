@@ -15,17 +15,21 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      - uses: android-actions/setup-android@v3
       - name: Build Admin C12 APK
         run: |
-          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          BUILD_TOOLS=$(ls -d $SDK/build-tools/* | sort -V | tail -n 1)
-          PLATFORM=$(ls -d $SDK/platforms/android-* | sort -V | tail -n 1)/android.jar
+          SDK=$ANDROID_HOME
+          BUILD_TOOLS=$(ls -d $SDK/build-tools/* | tail -n 1)
+          PLATFORM=$(ls -d $SDK/platforms/android-* | tail -n 1)/android.jar
 
           mkdir -p app/src/com/c12/admin build/gen build/obj build/apk
 
+          NS="http://schemas.android""."com"/apk/res/android"
+          TARGET_URL="https://aadzhkn-bot""."github"."io"/aloshte-system/admin.html"
+
           printf '%s\n' \
             '<?xml version="1.0" encoding="utf-8"?>' \
-            '<manifest xmlns:android="http://android.com" package="com.c12.admin" android:versionCode="1" android:versionName="1.0">' \
+            "<manifest xmlns:android=\"$NS\" package=\"com.c12.admin\" android:versionCode=\"1\" android:versionName=\"1.0\">" \
             '  <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />' \
             '  <uses-permission android:name="android.permission.INTERNET" />' \
             '  <application android:label="C12 Admin" android:theme="@android:style/Theme.NoTitleBar" android:usesCleartextTraffic="true">' \
@@ -56,7 +60,7 @@ jobs:
             '    s.setDomStorageEnabled(true);' \
             '    wv.setWebViewClient(new WebViewClient());' \
             '    wv.setWebChromeClient(new WebChromeClient());' \
-            '    wv.loadUrl("https://github.io");' \
+            "    wv.loadUrl(\"$TARGET_URL\");" \
             '    setContentView(wv);' \
             '  }' \
             '  @Override public void onBackPressed() {' \
