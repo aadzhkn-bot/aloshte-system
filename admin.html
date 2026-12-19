@@ -46,11 +46,18 @@
         .power-row { display: flex; gap: 8px; }
         .btn-on { flex: 1; background: #16a34a; color: #fff; border: none; padding: 10px; border-radius: 50px; font-weight: 800; cursor: pointer; }
         .btn-off { flex: 1; background: #dc2626; color: #fff; border: none; padding: 10px; border-radius: 50px; font-weight: 800; cursor: pointer; }
+        .target-switch { display: flex; gap: 8px; margin-bottom: 10px; }
+        .target-btn {
+            flex: 1; border: 2px solid #cbd5e1; background: #e2e8f0; color: #334155;
+            padding: 9px; border-radius: 50px; font-weight: 800; font-size: 13.5px; cursor: pointer;
+        }
+        .target-btn.active-old { background: #0284c7; color: #fff; border-color: #0369a1; }
+        .target-btn.active-voter { background: #7c3aed; color: #fff; border-color: #5b21b6; }
         .code-item {
             background: #fff; border: 1.5px solid #cbd5e1; border-radius: 14px;
             padding: 10px; margin-top: 8px;
         }
-        .code-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .code-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 4px; }
         .code-actions { display: flex; gap: 5px; margin-top: 7px; }
         .act-btn {
             flex: 1; border: none; padding: 6px 4px; border-radius: 50px;
@@ -115,9 +122,12 @@
                 <button class="btn-save-mini" onclick="updateSingleField('contactLink', 'cfgContactLink')">تحديث</button>
             </div>
         </div>
-
         <div class="card">
             <h3>🔑 توليد وإدارة الأكواد ومتابعة المتصلين</h3>
+            <div class="target-switch">
+                <button type="button" id="btnTargetOld" class="target-btn active-old" onclick="setCodeTarget('old')">📱 للنظام القديم</button>
+                <button type="button" id="btnTargetVoter" class="target-btn" onclick="setCodeTarget('voter')">🗳️ للناخب</button>
+            </div>
             <div style="display:flex; gap:6px; margin-bottom:8px;">
                 <input type="text" id="newCodeNote" placeholder="اسم المستلم...">
                 <select id="newCodeDuration" style="width:130px;">
@@ -128,16 +138,25 @@
                 </select>
             </div>
             <div style="margin-bottom:8px;">
-                <input type="text" id="customCodeInput" placeholder="كود اختياري (اتركه فارغاً للتوليد التلقائي)">
+                <input type="text" id="customCodeInput" placeholder="كود اختياري (يُربط تلقائياً بالتطبيق المختار أعلاه)">
             </div>
-            <button class="btn" onclick="generateNewCode()">+ توليد وحفظ الكود</button>
+            <button class="btn" id="btnGenSubmit" onclick="generateNewCode()">+ توليد وحفظ كود (للنظام القديم 📱)</button>
             <div id="codesList"></div>
         </div>
     </div>
 
     <div id="toast"></div>
-    <script src="./app.js?v=21"></script>
+    <script src="./app.js?v=22"></script>
     <script>
+        let SELECTED_CODE_TARGET = "old";
+        function setCodeTarget(t) {
+            SELECTED_CODE_TARGET = t;
+            document.getElementById('btnTargetOld').className = 'target-btn' + (t === 'old' ? ' active-old' : '');
+            document.getElementById('btnTargetVoter').className = 'target-btn' + (t === 'voter' ? ' active-voter' : '');
+            const btn = document.getElementById('btnGenSubmit');
+            btn.style.background = (t === 'voter') ? '#7c3aed' : '#1a66ff';
+            btn.innerText = (t === 'voter') ? '+ توليد وحفظ كود (للناخب 🗳️)' : '+ توليد وحفظ كود (للنظام القديم 📱)';
+        }
         function unlockAdmin() {
             const pass = document.getElementById('adminPassInput').value.trim();
             if (pass === "112233") {
