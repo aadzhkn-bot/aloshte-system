@@ -34,10 +34,10 @@ function getDeviceId() {
     }
     return id;
 }
+
 function resolveCommercialPhoneName(rawModel) {
     if (!rawModel) return "Unknown Device";
     const m = rawModel.trim().toUpperCase();
-    
     const db = {
         "RMO-NX1": "Honor X9a 5G", "ALI-NX1": "Honor X9b", "CTR-LX1": "Honor X8a", "TFY-LX1": "Honor X8",
         "VNE-LX1": "Honor X7", "REA-NX9": "Honor 90", "LRA-NX1": "Honor X7b", "CLK-NX1": "Honor X8b",
@@ -56,7 +56,6 @@ function resolveCommercialPhoneName(rawModel) {
         "RMX3840": "Realme 12 Pro+", "RMX3741": "Realme 11 Pro+", "RMX3771": "Realme 11 Pro", "RMX3830": "Realme C67"
     };
     if (db[m]) return db[m] + " (" + rawModel + ")";
-
     if (m.startsWith("SM-S9")) return "Samsung Galaxy S Series (" + rawModel + ")";
     if (m.startsWith("SM-A")) return "Samsung Galaxy A Series (" + rawModel + ")";
     if (m.startsWith("SM-M")) return "Samsung Galaxy M Series (" + rawModel + ")";
@@ -66,10 +65,8 @@ function resolveCommercialPhoneName(rawModel) {
     if (m.startsWith("RMX")) return "Realme Smartphone (" + rawModel + ")";
     if (/^\d{7,10}[A-Z]{1,2}$/.test(m)) return "Xiaomi / Redmi / Poco (" + rawModel + ")";
     if (m.startsWith("V2")) return "Vivo Smartphone (" + rawModel + ")";
-
     return rawModel;
 }
-
 async function getRealDeviceInfo() {
     const id = getDeviceId();
     let model = "";
@@ -111,6 +108,7 @@ function exitApplication() {
 }
 
 function openSupportLink() { window.open(appConfig.contactLink || "https://t.me", '_blank'); }
+
 function initApp() {
     if (document.getElementById('btnAdminEnter')) {
         syncConfigFromServer();
@@ -133,7 +131,6 @@ function initApp() {
         netText.innerText = typeof AndroidDB !== "undefined" ? "\u25cf \u0623\u0648\u0641\u0644\u0627\u064a\u0646 (\u0634\u0627\u0645\u0644)" : "\u25cf \u0623\u0648\u0646\u0644\u0627\u064a\u0646";
     }
 }
-
 async function silentAdminSync() {
     try {
         const res = await fetch(CLOUD_SYNC_URL + "/config?t=" + Date.now(), { cache: "no-store" });
@@ -206,7 +203,7 @@ function checkActivationState() {
     const myDev = getDeviceId();
     const found = (appConfig.codes || []).find(c => c.code === saved.code);
     if (appConfig.codes && appConfig.codes.length > 0) {
-        if (!found) {
+        if (!found || found.targetApp === 'voter') {
             localStorage.removeItem('user_activation_data');
             showSuspendedMessage(false);
             lockScreen.style.display = 'flex';
@@ -261,7 +258,6 @@ async function reportDeviceToCloud(codeStr) {
         });
     } catch (e) {}
 }
-
 async function verifyActivationCode() {
     const input = document.getElementById('activationCodeInput').value.trim().toUpperCase();
     const errEl = document.getElementById('activationErrorMsg');
@@ -284,6 +280,10 @@ async function verifyActivationCode() {
     const matched = (appConfig.codes || []).find(c => c.code.toUpperCase() === input);
     if (!matched) {
         errEl.innerText = "\u0643\u0648\u062f \u0627\u0644\u062a\u0641\u0639\u064a\u0644 \u063a\u064a\u0631 \u0635\u062d\u064a\u062d";
+        return;
+    }
+    if (matched.targetApp === 'voter') {
+        errEl.innerText = "⛔ هذا الكود مخصص لتطبيق الناخب فقط ولا يعمل هنا";
         return;
     }
     const myDev = getDeviceId();
@@ -413,9 +413,11 @@ function generateNewCode() {
     const note = document.getElementById('newCodeNote').value.trim() || "User";
     const type = document.getElementById('newCodeDuration').value;
     const customVal = (document.getElementById('customCodeInput')?.value || '').trim().toUpperCase();
-    const finalCode = customVal || ("IQ-" + Math.floor(100000 + Math.random() * 900000));
+    const tApp = (typeof SELECTED_CODE_TARGET !== 'undefined') ? SELECTED_CODE_TARGET : 'old';
+    const prefix = (tApp === 'voter') ? "VT-" : "IQ-";
+    const finalCode = customVal || (prefix + Math.floor(100000 + Math.random() * 900000));
     appConfig.codes = appConfig.codes || [];
-    appConfig.codes.unshift({ code: finalCode, note: note, type: type, active: true, deviceId: null, deviceName: null, ip: null, lastSeen: null });
+    appConfig.codes.unshift({ code: finalCode, note: note, type: type, targetApp: tApp, active: true, deviceId: null, deviceName: null, ip: null, lastSeen: null });
     document.getElementById('newCodeNote').value = '';
     if (document.getElementById('customCodeInput')) document.getElementById('customCodeInput').value = '';
     renderCodesList();
@@ -444,7 +446,6 @@ function deleteCode(index) {
     renderCodesList();
     saveConfigToServer();
 }
-
 function renderCodesList() {
     const list = document.getElementById('codesList');
     if (!list) return;
@@ -453,6 +454,11 @@ function renderCodesList() {
     (appConfig.codes || []).forEach((c, idx) => {
         const isActive = c.active !== false;
         const isOnline = c.lastSeen && (now - c.lastSeen) < 300000;
+        const isVoter = c.targetApp === 'voter';
+        const appBadge = isVoter
+            ? "<span style='background:#7c3aed;color:#fff;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:800;'>🗳️ الناخب</span>"
+            : "<span style='background:#0284c7;color:#fff;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:800;'>📱 النظام القديم</span>";
+
         let statusBadge = "<span style='color:#64748b;font-size:11px;font-weight:800;'>\u23f3 \u0644\u0645 \u064a\u064f\u0641\u0639\u0651\u0644</span>";
         if (isOnline) statusBadge = "<span style='color:#16a34a;font-size:11px;font-weight:800;'>\ud83d\udfe2 \u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646</span>";
         else if (c.deviceId || c.lastSeen) statusBadge = "<span style='color:#2563eb;font-size:11px;font-weight:800;'>\u26aa \u0645\u0641\u0639\u0651\u0644 (\u063a\u064a\u0631 \u0645\u062a\u0635\u0644)</span>";
@@ -461,10 +467,10 @@ function renderCodesList() {
         const ipLabel = c.ip ? (" | IP: " + c.ip) : "";
         const div = document.createElement('div');
         div.className = 'code-item';
-        div.style.borderColor = isActive ? '#cbd5e1' : '#fca5a5';
+        div.style.borderColor = isActive ? (isVoter ? '#c4b5fd' : '#cbd5e1') : '#fca5a5';
         div.innerHTML =
             "<div class='code-top'>" +
-            "<div><strong style='font-size:14px;'>" + c.code + "</strong> <span style='font-size:12px;color:#475569;'>(" + c.note + " - " + c.type + ")</span></div>" +
+            "<div><strong style='font-size:14px;'>" + c.code + "</strong> " + appBadge + " <span style='font-size:12px;color:#475569;'>(" + c.note + " - " + c.type + ")</span></div>" +
             "<div>" + statusBadge + "</div></div>" +
             "<div style='font-size:11.5px;color:#334155;margin-bottom:3px;'>\ud83d\udcf1 \u0627\u0644\u062c\u0647\u0627\u0632: <b>" + devLabel + ipLabel + "</b></div>" +
             "<div style='font-size:11px;color:#64748b;'>\u0627\u0644\u062d\u0627\u0644\u0629: <b style='color:" + (isActive ? "#16a34a" : "#dc2626") + ";'>" + (isActive ? "\u064a\u0639\u0645\u0644" : "\u0645\u0648\u0642\u0648\u0641") + "</b></div>" +
@@ -476,6 +482,7 @@ function renderCodesList() {
         list.appendChild(div);
     });
 }
+
 function formatFullAddress(p) {
     const m = cleanName(p.mahalla) || '-';
     const z = cleanName(p.zuqaq) || '-';
@@ -530,7 +537,6 @@ function backToResults() {
     document.getElementById('detailsView').style.display = 'none';
     document.getElementById('resultsView').style.display = 'flex';
 }
-
 async function executeSearch() {
     const nameVal = document.getElementById('searchNameInput').value.trim();
     const rationVal = document.getElementById('searchRationInput').value.trim();
